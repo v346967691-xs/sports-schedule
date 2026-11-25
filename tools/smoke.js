@@ -3827,8 +3827,11 @@ async function run() {
     && !/DETAIL_MIN_INTERVAL_MIN|detailDue/.test(flBody)
     && csSrc.indexOf('await detailFastLane(cloud, liveRows)') < csSrc.indexOf("ghOut('pushed', 'true')"),
     '快通道挂在「主闸跳过」分支上，且函数体内不读此闸')
-  check('工作流：实时比分那一步不受节流闸影响（60 秒粒度保持不变）',
-    csMod.MIN_INTERVAL_MIN >= 60 && ymlSrc.indexOf('--every=60') !== -1, '--every=60')
+  const liveEveryArg = (ymlSrc.match(/\bnode tools\/live-watch\.js[^\r\n]*\s--every=(\d+)(?=\s|$)/) || [])[1]
+  const liveEverySeconds = Number(liveEveryArg)
+  check('工作流：实时比分那一步不受节流闸影响（轮询间隔 ≤60 秒）',
+    csMod.MIN_INTERVAL_MIN >= 60 && liveEverySeconds > 0 && liveEverySeconds <= 60,
+    liveEveryArg ? `--every=${liveEveryArg}` : '未找到 live-watch.js 的 --every=')
   check('工作流：日报不再每 15 分钟重写同样那几行（跟大快照走）',
     ymlSrc.indexOf("steps.sync.outputs.pushed == 'true'") !== -1)
   // 🔴 只挂 pushed 会让日报跟着 90 分钟节流闸漂移：早报可能 07:45 才出、晚报 22:45，

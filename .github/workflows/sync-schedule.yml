@@ -28,8 +28,9 @@ concurrency:
 jobs:
   sync:
     runs-on: ubuntu-latest
-    # ⚠️ 留出比分采集（计划8分钟）、前序同步和最终云端新鲜度校验的余量。
-    timeout-minutes: 20
+    # 作业包含前序同步、最多 20 分钟的比分采集和最终新鲜度校验。
+    # 与 30 分钟调度周期同宽，限制单次故障占用并发组的时间。
+    timeout-minutes: 30
     env:
       CLOUD_USAGE_DIR: '${{ github.workspace }}/.cloud-diagnostics/usage'
       NOTIFICATION_EMPTY_CACHE: '${{ github.workspace }}/.cloud-diagnostics/notification-empty'
@@ -198,7 +199,7 @@ jobs:
           WECHAT_MINIPROGRAM_STATE: ${{ vars.WECHAT_MINIPROGRAM_STATE || 'formal' }}
         run: |
           if [ -n "$NOTIFY_TOKEN" ]; then echo "::add-mask::$NOTIFY_TOKEN"; fi
-          NODE_OPTIONS="--require=$GITHUB_WORKSPACE/tools/cloud-usage.js" node tools/live-watch.js --minutes=8 --every=60 --notify
+          NODE_OPTIONS="--require=$GITHUB_WORKSPACE/tools/cloud-usage.js" node tools/live-watch.js --minutes=20 --every=30 --notify
 
       # 即使盯场因某个联赛源失败而报红，也检查云端是否已有新鲜且完整的实时心跳。
       - name: 校验实时比分新鲜度

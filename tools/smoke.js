@@ -3261,8 +3261,6 @@ async function run() {
     check('实时比分：盯场挂在已有 15 分钟任务末尾（不新增外部定时任务）',
       /tools\/live-watch\.js/.test(wf)
       && !/name: 盯进行中的比赛[^]*?continue-on-error:[^]*?run: node tools\/live-watch/.test(wf))
-    check('实时比分：timeout 给到 20 分钟（主同步 2 分钟 + 盯场 11 分钟）',
-      /timeout-minutes:\s*20/.test(wf))
   }
 
   /* ---------- 球员字典播种器（阵容球员池） ----------
@@ -3827,8 +3825,16 @@ async function run() {
     && !/DETAIL_MIN_INTERVAL_MIN|detailDue/.test(flBody)
     && csSrc.indexOf('await detailFastLane(cloud, liveRows)') < csSrc.indexOf("ghOut('pushed', 'true')"),
     '快通道挂在「主闸跳过」分支上，且函数体内不读此闸')
-  check('工作流：实时比分那一步不受节流闸影响（60 秒粒度保持不变）',
-    csMod.MIN_INTERVAL_MIN >= 60 && ymlSrc.indexOf('--every=60') !== -1, '--every=60')
+  const liveWatchArgs = (ymlSrc.match(/\bnode tools\/live-watch\.js([^\r\n]*)/) || [])[1] || ''
+  const liveEverySeconds = Number((liveWatchArgs.match(/\s--every=(\d+)(?=\s|$)/) || [])[1])
+  const liveWatchMinutes = Number((liveWatchArgs.match(/\s--minutes=(\d+)(?=\s|$)/) || [])[1])
+  const syncTimeoutMinutes = Number((ymlSrc.match(/^ {4}timeout-minutes:[ \t]*(\d+)[ \t]*$/m) || [])[1])
+  check('工作流：实时比分那一步不受节流闸影响（轮询间隔 ≤60 秒）',
+    csMod.MIN_INTERVAL_MIN >= 60 && liveEverySeconds > 0 && liveEverySeconds <= 60,
+    `--every=${liveEverySeconds}`)
+  check('工作流：作业总超时留足盯场时长（≥ 盯场分钟数 + 10）',
+    liveWatchMinutes > 0 && syncTimeoutMinutes >= liveWatchMinutes + 10,
+    `timeout-minutes=${syncTimeoutMinutes} / --minutes=${liveWatchMinutes}`)
   check('工作流：日报不再每 15 分钟重写同样那几行（跟大快照走）',
     ymlSrc.indexOf("steps.sync.outputs.pushed == 'true'") !== -1)
   // 🔴 只挂 pushed 会让日报跟着 90 分钟节流闸漂移：早报可能 07:45 才出、晚报 22:45，

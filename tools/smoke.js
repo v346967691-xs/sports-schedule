@@ -488,7 +488,7 @@ async function run() {
       fillRect: () => rects.push(1),
       clearRect() {}, scale() {},
       createLinearGradient: () => ({addColorStop(){}}),
-      beginPath() {}, moveTo() {}, arcTo() {}, closePath() {}, fill() {},
+      beginPath() {}, moveTo() {}, arcTo() {}, closePath() {}, fill() {}, stroke() {}
     }
   }
 

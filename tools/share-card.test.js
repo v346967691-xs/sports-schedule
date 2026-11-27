@@ -17,6 +17,7 @@ function context() {
     },
     fillText(text, x, y) { this.texts.push({text, x, y, width: this.measureText(text).width, align: this.textAlign, font: this.font, color: this.fillStyle}) },
     fillRect() {}, drawImage() {}, scale() {}, clearRect() {},
+    beginPath() {}, moveTo() {}, arcTo() {}, closePath() {}, fill() {}, stroke() {},
   }
 }
 test('match cards fit long names in two columns above their scores', () => {
@@ -28,7 +29,7 @@ test('match cards fit long names in two columns above their scores', () => {
   ]) for (const scored of [false, true]) {
     const ctx = context()
     poster.drawMatch(ctx, {cat, home, away, homeScore: scored ? 128 : null, awayScore: scored ? 109 : null})
-    const names = ctx.texts.filter(t => t.y < 200)
+    const names = ctx.texts.filter(t => t.x !== 250 && t.y < 212)
     const h = names.filter(t => t.x < 250)
     const a = names.filter(t => t.x > 250)
     assert.equal(h.map(t => t.text).join(''), home)
@@ -36,7 +37,7 @@ test('match cards fit long names in two columns above their scores', () => {
     assert.ok(h.length <= 2 && a.length <= 2)
     assert.equal(h[0].font, a[0].font)
     for (const lines of [h, a]) {
-      assert.equal(lines.reduce((n,t) => n + t.y, 0) / lines.length, 140)
+      assert.equal(lines.reduce((n,t) => n + t.y, 0) / lines.length, 160)
       assert.ok(lines.every(t => t.align === 'center' && t.color === '#ffffff'))
     }
     for (const t of h) assert.ok(t.x + t.width / 2 <= 236 && t.x - t.width / 2 >= 28)
@@ -72,22 +73,20 @@ test('short team names and scores use the enlarged layout', () => {
   assert.equal(score.color, '#ffe0a3')
   assert.equal(ctx.texts.find(t => t.text === '已结束').color, '#ffffff')
 })
-test('corner labels never overlap and dates are explicit even when a share is viewed later', () => {
+test('the date and event are centered on separate rows, with no duplicate competition name', () => {
   assert.equal(poster.matchDate('2026-10-18'),'10月18日')
   assert.equal(poster.matchDate('明天'),'')
-  const ctx=context()
-  poster.drawMatch(ctx,{comp:'武汉网球公开赛 · WTA 1000',stage:'Quarterfinal',date:'2026-10-18',timeText:'18:30',statusText:'第2盘进行中'})
-  for (const y of [34,372]) {
-    const [right,left]=ctx.texts.filter(t=>t.y===y)
-    assert.ok(left.x + left.width + 17 <= right.x - right.width)
-    assert.match(left.font, /700 20px/)
-    assert.match(right.font, /700 20px/)
+  const ctx = context()
+  poster.drawMatch(ctx,{comp:'NBA',stage:'NBA · 常规赛',date:'2026-10-18',timeText:'18:30',statusText:'第2节进行中'})
+  for (const [label, y] of [['10月18日 18:30', 32], ['NBA · 常规赛', 89], ['第2节进行中', 356]]) {
+    const text = ctx.texts.find(t => t.text === label)
+    assert.equal(text.y, y)
+    assert.equal(text.x, 250)
+    assert.equal(text.align, 'center')
   }
-  assert.ok(ctx.texts.some(t=>t.text==='10月18日 18:30'))
-  assert.deepEqual(ctx.gradients.map(g => g.coords), [[0,0,0,100],[0,400,0,300]])
-  assert.ok(ctx.gradients.every(g => g.stops[0][1] === 'rgba(5,17,35,0.82)' && g.stops.at(-1)[1] === 'rgba(5,17,35,0)'))
-  assert.equal(ctx.shadowColor, 'transparent')
+  assert.deepEqual(ctx.gradients.map(g => g.coords), [[0,0,0,92],[0,400,0,308],[0,65,0,326]])
 })
+
 test('each sport selects its packaged background and a failed image still produces a card', async () => {
   const loaded=[];const ctx=context()
   let fail=false
@@ -105,18 +104,21 @@ test('each sport selects its packaged background and a failed image still produc
   assert.equal(await box.module.exports.build({},'canvas','match',{cat:'tennis'}),'card.jpg')
 })
 
-test('right corner keeps its full last character anchored and expands left without clipping or overlap', () => {
-  for (const stage of ['德玛西亚杯 · 决赛', '德玛西亚杯英雄联盟职业锦标赛 · 淘汰赛半决赛']) {
-    const ctx = context()
-    poster.drawMatch(ctx, {comp:'德玛西亚杯',stage,date:'2026-10-17',timeText:'17:00',statusText:'已结束'})
-    const [right, left] = ctx.texts.filter(t => t.y === 34)
-    assert.equal(right.text, stage)
-    assert.equal(left.text, '德玛西亚杯')
-    assert.equal(right.align, 'right')
-    assert.equal(right.x, 472)
-    assert.ok(right.x - right.width >= left.x + left.width + 17.9)
-    assert.ok(!ctx.texts.some(t => t.text.includes('…')))
-  }
+test('very long names, event titles and match statuses fold without losing any characters', () => {
+  const id = 'International.Championship_Contender-Alpha'.repeat(3)
+  const team = '洛杉矶海外职业俱乐部国际邀请赛代表队'.repeat(3)
+  const tournament = '世界杯洲际资格赛女子青年组地区决赛国际邀请赛'.repeat(5)
+  const status = '比赛暂时中断，等待裁判确认比赛是否恢复。'.repeat(5)
+  const ctx = context()
+  poster.drawMatch(ctx,{home:id,away:team,comp:tournament,stage:'八分之一决赛',statusText:status})
+  const join = rows => rows.map(t => t.text).join('').replace(/\s/g,'')
+  const names = ctx.texts.filter(t => t.x !== 250)
+  assert.equal(join(names.filter(t => t.x < 250)), id)
+  assert.equal(join(names.filter(t => t.x > 250)), team)
+  assert.equal(join(ctx.texts.filter(t => t.y < 106)), tournament + '·八分之一决赛')
+  assert.equal(join(ctx.texts.filter(t => t.y > 330)), status)
+  assert.ok(ctx.texts.every(t => t.x - t.width / 2 >= 24 - 0.1 && t.x + t.width / 2 <= 476 + 0.1))
+  assert.ok(!ctx.texts.some(t => t.text.includes('…')))
 })
 
 test('brief card raises its title, places a small bold date to the right and centers the enlarged summary', () => {

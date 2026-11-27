@@ -147,20 +147,20 @@ function matchNameLines(ctx, value, width, cat) {
 
 function matchNames(ctx, home, away, width, cat) {
   // 单行略缩字；超过这个范围后用两行，双方始终统一字号。
-  for (let size = 34; size >= 28; size--) {
+  for (let size = 42; size >= 35; size--) {
     ctx.font = font(size, 700)
     if ([home, away].every(s => ctx.measureText(s || '待定').width <= width)) {
       return { size, home: [home || '待定'], away: [away || '待定'] }
     }
   }
-  for (let size = 30; size >= 25; size--) {
+  for (let size = 38; size >= 28; size--) {
     ctx.font = font(size, 700)
     const h = matchNameLines(ctx, home, width, cat)
     const a = matchNameLines(ctx, away, width, cat)
     if (h && a) return { size, home: h, away: a }
   }
   // 极端超长单词无法完整放下时才截断；不把电竞 ID 拆成两段。
-  return { size: 25, home: [ellipsis(ctx, home || '待定', width)], away: [ellipsis(ctx, away || '待定', width)] }
+  return { size: 28, home: [ellipsis(ctx, home || '待定', width)], away: [ellipsis(ctx, away || '待定', width)] }
 }
 
 /** 四角信息完整单行展示；右侧锚定末字，向左延伸，过长时双方同比缩字。 */
@@ -177,13 +177,10 @@ function matchCornerRow(ctx, left, right, y) {
   if (left) ctx.fillText(left, 28, y)
 }
 
-/** 比赛分享卡：横向对阵，小号 VS、大号浅金比分、明确日期。 */
+/** 比赛分享卡：左右队名在上、比分在下，四角显示赛事和开赛信息。 */
 function drawMatch(ctx, opt) {
   const o = opt || {}
   const hasScore = o.status !== 'upcoming' && Number.isFinite(o.homeScore) && Number.isFinite(o.awayScore)
-  const score = hasScore ? `${o.homeScore}-${o.awayScore}` : 'VS'
-  // 三位数采用紧凑排版，仍大于队名字号，给两侧长队名留出空间。
-  const scoreSize = hasScore ? (Math.max(String(o.homeScore).length, String(o.awayScore).length) >= 3 ? 40 : 56) : 20
   if (o.bg) ctx.drawImage(o.bg, 0, 0, W, H)
   else {
     ctx.fillStyle = '#182e49'
@@ -213,20 +210,35 @@ function drawMatch(ctx, opt) {
   ctx.shadowColor = 'transparent'
   ctx.shadowBlur = 0
   ctx.shadowOffsetY = 0
-  ctx.font = font(scoreSize, hasScore ? 800 : 600)
-  const gap = Math.max(64, ctx.measureText(score).width + 24)
-  const columnWidth = (W - 56 - gap) / 2
+  const columnWidth = (W - 56 - 28) / 2
+  const homeX = 28 + columnWidth / 2
+  const awayX = W - homeX
+  const nameY = 140
+  const scoreY = 237
   const names = matchNames(ctx, o.home, o.away, columnWidth, o.cat)
   ctx.textAlign = 'center'
   ctx.font = font(names.size, 700)
-  const lineHeight = names.size * 1.28
-  const centerY = 192
-  ;[[names.home, 28 + columnWidth / 2], [names.away, W - 28 - columnWidth / 2]].forEach(([lines, x]) => {
-    lines.forEach((line, i) => ctx.fillText(line, x, centerY + (i - (lines.length - 1) / 2) * lineHeight))
+  const lineHeight = names.size * 1.2
+  ;[[names.home, homeX], [names.away, awayX]].forEach(([lines, x]) => {
+    lines.forEach((line, i) => ctx.fillText(line, x, nameY + (i - (lines.length - 1) / 2) * lineHeight))
   })
-  ctx.font = font(scoreSize, hasScore ? 800 : 600)
-  ctx.fillStyle = hasScore ? '#ffe0a3' : '#ffffff'
-  ctx.fillText(score, W / 2, centerY)
+  if (hasScore) {
+    ctx.fillStyle = '#ffe0a3'
+    const homeScore = String(o.homeScore)
+    const awayScore = String(o.awayScore)
+    ctx.font = font(82, 800)
+    const longest = Math.max(ctx.measureText(homeScore).width, ctx.measureText(awayScore).width)
+    const scoreFont = font(longest > columnWidth ? Math.floor(82 * columnWidth / longest) : 82, 800)
+    ctx.font = scoreFont
+    ctx.fillText(homeScore, homeX, scoreY)
+    ctx.font = font(38, 700)
+    ctx.fillText('–', W / 2, scoreY)
+    ctx.font = scoreFont
+    ctx.fillText(awayScore, awayX, scoreY)
+  } else {
+    ctx.font = font(28, 700)
+    ctx.fillText('VS', W / 2, scoreY)
+  }
 
   ctx.fillStyle = '#ffffff'
   ctx.shadowColor = 'rgba(0,0,0,0.65)'

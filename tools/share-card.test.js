@@ -19,7 +19,7 @@ function context() {
     fillRect() {}, drawImage() {}, scale() {}, clearRect() {},
   }
 }
-test('match cards keep long names, dotted IDs and unequal line counts centered clear of three-digit scores', () => {
+test('match cards fit long names in two columns above their scores', () => {
   for (const [cat, home, away] of [
     ['football', '巴黎圣日耳曼', '皇家马德里'],
     ['basketball', '俄克拉荷马城雷霆', '明尼苏达森林狼'],
@@ -28,35 +28,47 @@ test('match cards keep long names, dotted IDs and unequal line counts centered c
   ]) for (const scored of [false, true]) {
     const ctx = context()
     poster.drawMatch(ctx, {cat, home, away, homeScore: scored ? 128 : null, awayScore: scored ? 109 : null})
-    const h = ctx.texts.filter(t => t.x < 250 && t.align === 'center')
-    const a = ctx.texts.filter(t => t.x > 250 && t.align === 'center')
-    const middle = ctx.texts.find(t => t.x === 250)
+    const names = ctx.texts.filter(t => t.y < 200)
+    const h = names.filter(t => t.x < 250)
+    const a = names.filter(t => t.x > 250)
     assert.equal(h.map(t => t.text).join(''), home)
     assert.equal(a.map(t => t.text).join(''), away)
     assert.ok(h.length <= 2 && a.length <= 2)
     assert.equal(h[0].font, a[0].font)
-    for (const t of h) assert.ok(t.x + t.width / 2 <= 250 - middle.width / 2 - 11)
-    for (const t of a) assert.ok(t.x - t.width / 2 >= 250 + middle.width / 2 + 11)
-    for (const lines of [h, a]) assert.equal(lines.reduce((n,t) => n + t.y, 0) / lines.length, 192)
-    assert.ok(!ctx.texts.some(t => t.text.includes('…')))
-    assert.ok(ctx.texts.every(t => t.color === (scored && t === middle ? '#ffe0a3' : '#ffffff')))
-    if (scored) assert.ok(parseInt(middle.font.match(/(\d+)px/)[1]) > parseInt(h[0].font.match(/(\d+)px/)[1]))
+    for (const lines of [h, a]) {
+      assert.equal(lines.reduce((n,t) => n + t.y, 0) / lines.length, 140)
+      assert.ok(lines.every(t => t.align === 'center' && t.color === '#ffffff'))
+    }
+    for (const t of h) assert.ok(t.x + t.width / 2 <= 236 && t.x - t.width / 2 >= 28)
+    for (const t of a) assert.ok(t.x - t.width / 2 >= 264 && t.x + t.width / 2 <= 472)
+    const scores = ctx.texts.filter(t => t.y >= 200)
+    assert.deepEqual(scores.map(t => t.text), scored ? ['128', '–', '109'] : ['VS'])
+    if (scored) {
+      assert.deepEqual([scores[0].x, scores[2].x], [h[0].x, a[0].x])
+      assert.ok(scores.every(t => t.color === '#ffe0a3'))
+      assert.ok(scores[0].x + scores[0].width / 2 < scores[1].x - scores[1].width / 2)
+      assert.ok(scores[2].x - scores[2].width / 2 > scores[1].x + scores[1].width / 2)
+    }
     if (cat === 'esports') assert.ok(h.some(t => t.text.includes('LGD.NBW')))
-    if (cat === 'basketball' && !scored) assert.equal(h[0].text, '俄克拉荷马城')
   }
 })
 test('upcoming zeroes remain VS; live zeroes and completed triple-digit scores are retained', () => {
-  for (const [status, homeScore, awayScore, expected] of [['upcoming',0,0,'VS'],['live',0,0,'0-0'],['finished',128,109,'128-109'],['live',NaN,1,'VS']]) {
-    const ctx=context(); poster.drawMatch(ctx,{status,homeScore,awayScore})
-    assert.ok(ctx.texts.some(t => t.text === expected))
+  for (const [status, homeScore, awayScore, expected] of [
+    ['upcoming', 0, 0, ['VS']], ['live', 0, 0, ['0', '–', '0']],
+    ['finished', 128, 109, ['128', '–', '109']], ['live', NaN, 1, ['VS']],
+  ]) {
+    const ctx = context()
+    poster.drawMatch(ctx, {status, homeScore, awayScore})
+    assert.deepEqual(ctx.texts.filter(t => t.y >= 200).map(t => t.text), expected)
   }
 })
 
-test('final scores are prominently larger than names and VS, with a separate color', () => {
+test('short team names and scores use the enlarged layout', () => {
   const ctx = context()
-  poster.drawMatch(ctx, {status:'finished',home:'梅德韦杰夫',away:'保罗',homeScore:2,awayScore:1,statusText:'已结束'})
-  const score = ctx.texts.find(t => t.text === '2-1')
-  assert.match(score.font, /800 56px/)
+  poster.drawMatch(ctx, {status:'finished',home:'开拓者',away:'马刺',homeScore:116,awayScore:111,statusText:'已结束'})
+  assert.match(ctx.texts.find(t => t.text === '开拓者').font, /700 42px/)
+  const score = ctx.texts.find(t => t.text === '116')
+  assert.match(score.font, /800 82px/)
   assert.equal(score.color, '#ffe0a3')
   assert.equal(ctx.texts.find(t => t.text === '已结束').color, '#ffffff')
 })

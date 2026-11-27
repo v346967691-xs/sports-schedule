@@ -147,43 +147,86 @@ function matchNameLines(ctx, value, width, cat) {
 
 function matchNames(ctx, home, away, width, cat) {
   // 单行略缩字；超过这个范围后用两行，双方始终统一字号。
-  for (let size = 34; size >= 28; size--) {
+  for (let size = 42; size >= 34; size--) {
     ctx.font = font(size, 700)
     if ([home, away].every(s => ctx.measureText(s || '待定').width <= width)) {
       return { size, home: [home || '待定'], away: [away || '待定'] }
     }
   }
-  for (let size = 30; size >= 25; size--) {
+  for (let size = 38; size >= 28; size--) {
     ctx.font = font(size, 700)
     const h = matchNameLines(ctx, home, width, cat)
     const a = matchNameLines(ctx, away, width, cat)
     if (h && a) return { size, home: h, away: a }
   }
-  // 极端超长单词无法完整放下时才截断；不把电竞 ID 拆成两段。
-  return { size: 25, home: [ellipsis(ctx, home || '待定', width)], away: [ellipsis(ctx, away || '待定', width)] }
+  for (let size = 32; size >= 22; size--) {
+    ctx.font = font(size, 700)
+    const h = completeMatchLines(ctx, home || '待定', width, 3)
+    const a = completeMatchLines(ctx, away || '待定', width, 3)
+    if (h && a) return { size, home: h, away: a }
+  }
+  // 超长 ID 不删字符；必要时均分至三行，再按最宽的一行统一缩字。
+  const h = balancedMatchLines(home || '待定', 3)
+  const a = balancedMatchLines(away || '待定', 3)
+  const widest = Math.max(...[...h, ...a].map(line => ctx.measureText(line).width))
+  return { size: Math.min(22, 22 * width / widest), home: h, away: a }
 }
 
-/** 四角信息完整单行展示；右侧锚定末字，向左延伸，过长时双方同比缩字。 */
-function matchCornerRow(ctx, left, right, y) {
-  left = String(left || '')
-  right = String(right || '')
-  ctx.font = font(20, 700)
-  const total = ctx.measureText(left).width + ctx.measureText(right).width
-  const available = W - 56 - (left && right ? 18 : 0)
-  if (total > available) ctx.font = font(20 * available / total, 700)
-  ctx.textAlign = 'right'
-  if (right) ctx.fillText(right, W - 28, y)
-  ctx.textAlign = 'left'
-  if (left) ctx.fillText(left, 28, y)
+function completeMatchLines(ctx, text, width, maxLines) {
+  const tokens = text.trim().match(/[A-Za-zÀ-ž0-9]+(?:[._'’-][A-Za-zÀ-ž0-9]+)*|\s+|./gu) || []
+  const lines = []
+  let line = ''
+  for (const token of tokens) {
+    if (ctx.measureText(token.trim()).width > width) return null
+    const next = (line + token).trimStart()
+    if (line && ctx.measureText(next.trimEnd()).width > width) {
+      lines.push(line.trimEnd())
+      line = token.trimStart()
+    } else {
+      line = next
+    }
+  }
+  if (line.trimEnd()) lines.push(line.trimEnd())
+  return lines.length <= maxLines ? lines : null
 }
 
-/** 比赛分享卡：横向对阵，小号 VS、大号浅金比分、明确日期。 */
+function balancedMatchLines(text, maxLines) {
+  const chars = Array.from(text.trim())
+  const count = Math.min(chars.length, maxLines)
+  const step = Math.ceil(chars.length / count)
+  return Array.from({ length: count }, (_, i) => chars.slice(i * step, (i + 1) * step).join('')).filter(Boolean)
+}
+
+function matchCaption(ctx, value, y, width, maxSize) {
+  const text = String(value || '').trim()
+  if (!text) return
+  ctx.textAlign = 'center'
+  for (let size = maxSize; size >= 16; size--) {
+    ctx.font = font(size, 700)
+    if (ctx.measureText(text).width <= width) {
+      ctx.fillText(text, W / 2, y)
+      return
+    }
+  }
+  ctx.font = font(16, 700)
+  const lines = completeMatchLines(ctx, text, width, 2) || balancedMatchLines(text, 2)
+  const widest = Math.max(...lines.map(line => ctx.measureText(line).width))
+  const size = Math.min(16, 16 * width / widest)
+  ctx.font = font(size, 700)
+  lines.forEach((line, i) => ctx.fillText(line, W / 2, y + (i - (lines.length - 1) / 2) * size * 1.15))
+}
+
+function matchCompetition(comp, stage) {
+  const name = String(comp || '').trim()
+  const detail = String(stage || '').trim()
+  if (detail === name || (name && detail.split('·')[0].trim() === name)) return detail
+  return [name, detail].filter(Boolean).join(' · ')
+}
+
+/** 比赛分享卡：左右队名在上、比分在下，四角显示赛事和开赛信息。 */
 function drawMatch(ctx, opt) {
   const o = opt || {}
   const hasScore = o.status !== 'upcoming' && Number.isFinite(o.homeScore) && Number.isFinite(o.awayScore)
-  const score = hasScore ? `${o.homeScore}-${o.awayScore}` : 'VS'
-  // 三位数采用紧凑排版，仍大于队名字号，给两侧长队名留出空间。
-  const scoreSize = hasScore ? (Math.max(String(o.homeScore).length, String(o.awayScore).length) >= 3 ? 40 : 56) : 20
   if (o.bg) ctx.drawImage(o.bg, 0, 0, W, H)
   else {
     ctx.fillStyle = '#182e49'
@@ -191,52 +234,66 @@ function drawMatch(ctx, opt) {
     ctx.fillStyle = 'rgba(199,124,64,0.24)'
     ctx.fillRect(0, H - 8, W, 8)
   }
-  // 蒙层压住局部灯光，让四角和队名始终清楚。
-  ctx.fillStyle = 'rgba(8,20,36,0.18)'
+  // 保留场馆全景，只在中部为文字铺一块透出环境光的转播面板。
+  ctx.fillStyle = 'rgba(6,14,29,0.18)'
   ctx.fillRect(0, 0, W, H)
-  // 边缘渐变承托四角信息，中央保持通透，不增加图片资源。
-  ;[[0, 100], [H, H - 100]].forEach(([edge, inner]) => {
+  ;[[0, 92], [H, H - 92]].forEach(([edge, inner]) => {
     const shade = ctx.createLinearGradient(0, edge, 0, inner)
-    shade.addColorStop(0, 'rgba(5,17,35,0.82)')
-    shade.addColorStop(0.45, 'rgba(5,17,35,0.54)')
+    shade.addColorStop(0, 'rgba(5,17,35,0.80)')
     shade.addColorStop(1, 'rgba(5,17,35,0)')
     ctx.fillStyle = shade
-    ctx.fillRect(0, Math.min(edge, inner), W, 100)
+    ctx.fillRect(0, Math.min(edge, inner), W, 92)
   })
-  ctx.fillStyle = '#ffffff'
-  ctx.shadowColor = 'rgba(0,0,0,0.65)'
-  ctx.shadowBlur = 3
-  ctx.shadowOffsetY = 1
-  ctx.textBaseline = 'middle'
-  matchCornerRow(ctx, o.comp, o.stage, 34)
+  const panel = ctx.createLinearGradient(0, 65, 0, 326)
+  panel.addColorStop(0, 'rgba(24,56,106,0.83)')
+  panel.addColorStop(1, 'rgba(6,19,42,0.90)')
+  roundRect(ctx, 24, 65, W - 48, 261, 14)
+  ctx.fillStyle = panel
+  ctx.fill()
+  ctx.strokeStyle = 'rgba(181,216,255,0.69)'
+  ctx.lineWidth = 1.25
+  ctx.stroke()
 
-  ctx.shadowColor = 'transparent'
-  ctx.shadowBlur = 0
-  ctx.shadowOffsetY = 0
-  ctx.font = font(scoreSize, hasScore ? 800 : 600)
-  const gap = Math.max(64, ctx.measureText(score).width + 24)
-  const columnWidth = (W - 56 - gap) / 2
+  ctx.textBaseline = 'middle'
+  ctx.fillStyle = '#ffffff'
+  const date = [matchDate(o.date || o.dateText), o.timeText].filter(Boolean).join(' ')
+  matchCaption(ctx, date, 32, W - 56, 22)
+  ctx.fillStyle = '#d8e7ff'
+  matchCaption(ctx, matchCompetition(o.comp, o.stage), 89, W - 78, 20)
+
+  ctx.fillStyle = '#ffffff'
+  const columnWidth = (W - 56 - 28) / 2
+  const homeX = 28 + columnWidth / 2
+  const awayX = W - homeX
+  const nameY = 160
+  const scoreY = 253
   const names = matchNames(ctx, o.home, o.away, columnWidth, o.cat)
   ctx.textAlign = 'center'
   ctx.font = font(names.size, 700)
-  const lineHeight = names.size * 1.28
-  const centerY = 192
-  ;[[names.home, 28 + columnWidth / 2], [names.away, W - 28 - columnWidth / 2]].forEach(([lines, x]) => {
-    lines.forEach((line, i) => ctx.fillText(line, x, centerY + (i - (lines.length - 1) / 2) * lineHeight))
+  const lineHeight = names.size * 1.13
+  ;[[names.home, homeX], [names.away, awayX]].forEach(([lines, x]) => {
+    lines.forEach((line, i) => ctx.fillText(line, x, nameY + (i - (lines.length - 1) / 2) * lineHeight))
   })
-  ctx.font = font(scoreSize, hasScore ? 800 : 600)
-  ctx.fillStyle = hasScore ? '#ffe0a3' : '#ffffff'
-  ctx.fillText(score, W / 2, centerY)
+  if (hasScore) {
+    ctx.fillStyle = '#ffe0a3'
+    const homeScore = String(o.homeScore)
+    const awayScore = String(o.awayScore)
+    ctx.font = font(82, 800)
+    const longest = Math.max(ctx.measureText(homeScore).width, ctx.measureText(awayScore).width)
+    const scoreFont = font(longest > columnWidth ? Math.floor(82 * columnWidth / longest) : 82, 800)
+    ctx.font = scoreFont
+    ctx.fillText(homeScore, homeX, scoreY)
+    ctx.font = font(38, 700)
+    ctx.fillText('–', W / 2, scoreY)
+    ctx.font = scoreFont
+    ctx.fillText(awayScore, awayX, scoreY)
+  } else {
+    ctx.font = font(28, 700)
+    ctx.fillText('VS', W / 2, scoreY)
+  }
 
   ctx.fillStyle = '#ffffff'
-  ctx.shadowColor = 'rgba(0,0,0,0.65)'
-  ctx.shadowBlur = 3
-  ctx.shadowOffsetY = 1
-  const bottom = [matchDate(o.date || o.dateText), o.timeText].filter(Boolean).join(' ')
-  matchCornerRow(ctx, bottom, o.statusText, H - 28)
-  ctx.shadowColor = 'transparent'
-  ctx.shadowBlur = 0
-  ctx.shadowOffsetY = 0
+  matchCaption(ctx, o.statusText, 356, W - 56, 20)
   ctx.textBaseline = 'alphabetic'
 }
 

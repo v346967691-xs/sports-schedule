@@ -488,7 +488,7 @@ async function run() {
       fillRect: () => rects.push(1),
       clearRect() {}, scale() {},
       createLinearGradient: () => ({addColorStop(){}}),
-      beginPath() {}, moveTo() {}, arcTo() {}, closePath() {}, fill() {},
+      beginPath() {}, moveTo() {}, arcTo() {}, closePath() {}, fill() {}, stroke() {}
     }
   }
 
@@ -502,7 +502,7 @@ async function run() {
   const mText = ctxM.texts.join(' | ')
   check('卡图：比赛卡画出双方队名',
     mText.indexOf('中国U23亚运队') > -1 && mText.indexOf('韩国U23') > -1, mText.slice(0, 80))
-  check('卡图：比赛卡画出比分 1-2', mText.indexOf('1-2') > -1, mText.slice(0, 80))
+  check('卡图：比赛卡画出比分 1–2', mText.includes('1 | – | 2'), mText.slice(0, 80))
 
   // 未开赛（无比分）必须显示 VS，不能画成 "null - null"
   const ctxU = fakeCtx()

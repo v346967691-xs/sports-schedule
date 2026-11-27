@@ -147,7 +147,7 @@ function matchNameLines(ctx, value, width, cat) {
 
 function matchNames(ctx, home, away, width, cat) {
   // 单行略缩字；超过这个范围后用两行，双方始终统一字号。
-  for (let size = 42; size >= 35; size--) {
+  for (let size = 42; size >= 34; size--) {
     ctx.font = font(size, 700)
     if ([home, away].every(s => ctx.measureText(s || '待定').width <= width)) {
       return { size, home: [home || '待定'], away: [away || '待定'] }

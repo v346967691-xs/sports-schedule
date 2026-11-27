@@ -64,6 +64,16 @@ test('upcoming zeroes remain VS; live zeroes and completed triple-digit scores a
   }
 })
 
+test('typical six-character Chinese club names remain on one line', () => {
+  const ctx = context()
+  poster.drawMatch(ctx, {cat:'football', status:'finished',home:'巴塞罗那',away:'比利亚雷亚尔',homeScore:3,awayScore:2})
+  for (const club of ['巴塞罗那','比利亚雷亚尔']) {
+    const text = ctx.texts.find(t => t.text === club)
+    assert.equal(text.y, 160)
+    assert.match(text.font, /700 34px/)
+  }
+})
+
 test('short team names and scores use the enlarged layout', () => {
   const ctx = context()
   poster.drawMatch(ctx, {status:'finished',home:'开拓者',away:'马刺',homeScore:116,awayScore:111,statusText:'已结束'})

@@ -494,7 +494,6 @@ Page({
       date: m.date,
       status: m.status,
       timeText: m.time,
-      statusText: m.status === 'upcoming' ? '未开始' : (m.statusText || (m.status === 'live' ? '进行中' : '已结束')),
       accent: comp.accent || '#2E7CF6',
     })
     if (img) this.setData({ shareImage: img })

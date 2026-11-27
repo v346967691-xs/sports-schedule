@@ -198,23 +198,18 @@ function balancedMatchLines(text, maxLines) {
   return Array.from({ length: count }, (_, i) => chars.slice(i * step, (i + 1) * step).join('')).filter(Boolean)
 }
 
-function matchCaption(ctx, value, y, width, maxSize) {
+function matchHeaderLabel(ctx, value, x, align, width, maxSize) {
   const text = String(value || '').trim()
   if (!text) return
-  ctx.textAlign = 'center'
-  for (let size = maxSize; size >= 16; size--) {
+  ctx.textAlign = align
+  for (let size = maxSize; size >= 14; size--) {
     ctx.font = font(size, 700)
     if (ctx.measureText(text).width <= width) {
-      ctx.fillText(text, W / 2, y)
+      ctx.fillText(text, x, 32)
       return
     }
   }
-  ctx.font = font(16, 700)
-  const lines = completeMatchLines(ctx, text, width, 2) || balancedMatchLines(text, 2)
-  const widest = Math.max(...lines.map(line => ctx.measureText(line).width))
-  const size = Math.min(16, 16 * width / widest)
-  ctx.font = font(size, 700)
-  lines.forEach((line, i) => ctx.fillText(line, W / 2, y + (i - (lines.length - 1) / 2) * size * 1.15))
+  ctx.fillText(text, x, 32, width)
 }
 
 function matchCompetition(comp, stage) {
@@ -258,16 +253,16 @@ function drawMatch(ctx, opt) {
   ctx.textBaseline = 'middle'
   ctx.fillStyle = '#ffffff'
   const date = [matchDate(o.date || o.dateText), o.timeText].filter(Boolean).join(' ')
-  matchCaption(ctx, date, 32, W - 56, 22)
-  ctx.fillStyle = '#d8e7ff'
-  matchCaption(ctx, matchCompetition(o.comp, o.stage), 89, W - 78, 20)
+  const headerMargin = 28
+  const headerWidth = (W - headerMargin * 2 - 16) / 2
+  matchHeaderLabel(ctx, matchCompetition(o.comp, o.stage), headerMargin, 'left', headerWidth, 20)
+  matchHeaderLabel(ctx, date, W - headerMargin, 'right', headerWidth, 22)
 
-  ctx.fillStyle = '#ffffff'
   const columnWidth = (W - 56 - 28) / 2
   const homeX = 28 + columnWidth / 2
   const awayX = W - homeX
-  const nameY = 160
-  const scoreY = 253
+  const nameY = 139
+  const scoreY = 235
   const names = matchNames(ctx, o.home, o.away, columnWidth, o.cat)
   ctx.textAlign = 'center'
   ctx.font = font(names.size, 700)
@@ -292,9 +287,6 @@ function drawMatch(ctx, opt) {
     ctx.font = font(28, 700)
     ctx.fillText('VS', W / 2, scoreY)
   }
-
-  ctx.fillStyle = '#ffffff'
-  matchCaption(ctx, o.statusText, 356, W - 56, 20)
   ctx.textBaseline = 'alphabetic'
 }
 

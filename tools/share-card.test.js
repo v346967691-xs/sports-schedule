@@ -74,6 +74,30 @@ test('typical six-character Chinese club names remain on one line', () => {
   }
 })
 
+test('tennis players with long names fit on one line at a smaller size', () => {
+  const ctx = context()
+  const home = '本·谢尔顿'
+  const away = '卡洛斯·阿尔卡拉斯'
+  poster.drawMatch(ctx, {cat: 'tennis', home, away, status: 'finished', homeScore: 0, awayScore: 2})
+
+  const names = ctx.texts.filter(t => t.x !== 250 && t.y < 212)
+  assert.deepEqual(names.map(t => t.text), [home, away])
+  assert.ok(names.every(t => t.y === 160 && t.width <= 208))
+  assert.equal(names[0].font, names[1].font)
+  assert.deepEqual(ctx.texts.filter(t => t.y === 253).map(t => t.text), ['0', '–', '2'])
+})
+
+test('oversized tennis names wrap without losing characters', () => {
+  const ctx = context()
+  const away = '维罗妮卡·库德梅托娃·安德烈耶娃'
+  poster.drawMatch(ctx, {cat: 'tennis', home: '本·谢尔顿', away})
+
+  const lines = ctx.texts.filter(t => t.x > 250 && t.y < 212)
+  assert.ok(lines.length > 1 && lines.length <= 3)
+  assert.equal(lines.map(t => t.text).join(''), away)
+  assert.ok(lines.every(t => t.width <= 208))
+})
+
 test('short team names and scores use the enlarged layout', () => {
   const ctx = context()
   poster.drawMatch(ctx, {status:'finished',home:'开拓者',away:'马刺',homeScore:116,awayScore:111,statusText:'已结束'})

@@ -146,8 +146,9 @@ function matchNameLines(ctx, value, width, cat) {
 }
 
 function matchNames(ctx, home, away, width, cat) {
-  // 单行略缩字；超过这个范围后用两行，双方始终统一字号。
-  for (let size = 42; size >= 34; size--) {
+  // 网球姓名优先完整单行，达到最小字号后仍放不下再折行。
+  const minSingleLineSize = cat === 'tennis' ? 22 : 34
+  for (let size = 42; size >= minSingleLineSize; size--) {
     ctx.font = font(size, 700)
     if ([home, away].every(s => ctx.measureText(s || '待定').width <= width)) {
       return { size, home: [home || '待定'], away: [away || '待定'] }

@@ -1,6 +1,6 @@
 name: 赛程刷新与比分更新（每30分钟触发，内部节流）
 
-# 50,000 点方案：仓库与 cron-job.org 都采用 :00/:30，每班采集14分钟。
+# 50,000 点方案：仓库与 cron-job.org 都采用 :00/:30，每班采集13分钟。
 # 外部触发必须同步修改；concurrency 不会把错开的两条触发自动去重。
 # 采集期间每30秒检查一次；批次之间展示最新已知比分，不承诺持续实时。
 # 大快照仍90分钟节流，详情仍180分钟；不要用增加全量同步频率补偿采集空档。
@@ -28,7 +28,7 @@ concurrency:
 jobs:
   sync:
     runs-on: ubuntu-latest
-    # 作业包含前序同步、最多 14 分钟的比分采集和最终新鲜度校验；最坏约 22 分钟。
+    # 作业包含前序同步、最多 13 分钟的比分采集和最终新鲜度校验；最坏约 21 分钟。
     # 与 30 分钟调度周期同宽，限制单次故障占用并发组的时间。
     timeout-minutes: 30
     env:
@@ -199,7 +199,7 @@ jobs:
           WECHAT_MINIPROGRAM_STATE: ${{ vars.WECHAT_MINIPROGRAM_STATE || 'formal' }}
         run: |
           if [ -n "$NOTIFY_TOKEN" ]; then echo "::add-mask::$NOTIFY_TOKEN"; fi
-          NODE_OPTIONS="--require=$GITHUB_WORKSPACE/tools/cloud-usage.js" node tools/live-watch.js --minutes=14 --every=30 --notify
+          NODE_OPTIONS="--require=$GITHUB_WORKSPACE/tools/cloud-usage.js" node tools/live-watch.js --minutes=13 --every=30 --notify
 
       # 即使盯场因某个联赛源失败而报红，也检查云端是否已有新鲜且完整的实时心跳。
       - name: 校验实时比分新鲜度

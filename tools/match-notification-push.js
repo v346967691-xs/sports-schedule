@@ -83,13 +83,31 @@ function createMessage(row, match, template, state) {
   }
 }
 
+/**
+ * 赛果通知的时效窗口（2026-12-03 新增）。
+ *
+ * 🔴 原先 `result` 分支直接 `return false` —— 永不过期，队列里积压的行一旦被 claim
+ *    就照发。曾给 1 位用户补发过 18 天前的赛果（用户 11-25 反馈，当时拍板延后到这个
+ *    功能修改）。微信一次性订阅授权在有效期内确实还能发，但「半个月后才收到赛果」
+ *    对用户就是骚扰，而且越积越像事故。
+ *
+ * 现在以**开赛时间**为锚，超过 8 小时判过期。8 小时覆盖得住所有合理延迟：
+ * NBA 约 2.5 小时、「足球 2 小时、网球五盘 4~5 小时、电竞 BO5 4~5 小时，再留出
+ * 上游翻状态与班次间隔的余量；同时又短到能把任何积压事故挡在门外。
+ *
+ * ⚠️ 时间解析不出来时一律判过期（安全侧）：宁可漏掉一条，也不发一条不知道是哪场的。
+ */
+const RESULT_MAX_LAG_MS = 8 * 3600 * 1000
+
 function expired(match, kind, now = Date.now()) {
   if (kind === 'pre15') return true // 停用旧队列；不能把旧授权转成其他种类。
   if (!match || !match.comp) return true
   const start = Date.parse(match.start || '')
-  if (!Number.isFinite(start)) return kind !== 'result'
+  // 开赛时间不可解析：原来对 result 放行（`kind !== 'result'` → false），等于无条件发。
+  if (!Number.isFinite(start)) return true
   if (kind === 'pre60') return match.status !== 'upcoming' || now >= start - 15 * 60 * 1000
   if (kind === 'pre15') return !['upcoming', 'live'].includes(match.status) || now > start + 10 * 60 * 1000
+  if (kind === 'result') return now - start > RESULT_MAX_LAG_MS
   return false
 }
 

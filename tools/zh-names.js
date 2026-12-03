@@ -139,7 +139,7 @@ const LOL_ZH = {
  */
 const NAME_ZH = {
   // 亚洲
-  China: '中国', 'Hong Kong': '中国香港', 'Chinese Taipei': '中国台北', Macau: '中国澳门',
+  China: '中国', 'Hong Kong': '中国香港', 'Hong Kong, China': '中国香港', 'Chinese Taipei': '中国台北', Macau: '中国澳门',
   Japan: '日本', 'South Korea': '韩国', 'North Korea': '朝鲜', Mongolia: '蒙古',
   India: '印度', Indonesia: '印度尼西亚', Thailand: '泰国', Vietnam: '越南', Myanmar: '缅甸',
   Malaysia: '马来西亚', Singapore: '新加坡', Philippines: '菲律宾', Syria: '叙利亚',
@@ -336,6 +336,13 @@ const CLUB_ZH = {
   //    缺了这一级，射手榜的队名会整片空掉。
   'Boca Juniors': '博卡青年', 'Estudiantes de La Plata': '拉普拉塔大学生',
   'Rosario Central': '罗萨里奥中央',
+
+  // ── 2026-12-03：亚冠换赛季后上游改了写法，只剩这 3 个归一化兜不住 ──────────
+  // 这三条都不是新增译名，只是把上游的新写法指回表里**已有**的同一条译名，
+  // 避免为了「看起来完整」去自己发明一个俱乐部中文名。
+  'Tractor': '大不里士拖拉机',        // 同 'Traktor Sazi FC'（Tractor Sazi 即拖拉机厂队）
+  'Cong An Ha Noi': '河内公安',        // 同 'Cong An Hanoi'，上游把 Hanoi 拆成了 Ha Noi
+  'PKR Svay Rieng': '柴桢',            // 同 'Preah Khan Reach Svay Rieng FC'，上游用了赞助商缩写
 }
 
 /**
@@ -788,13 +795,26 @@ function espnZh(id, cat) {
  * 大小写不敏感：ESPN 对同一支队在不同端点会给出 "Ulsan HD" / "Ulsan hd" 两种写法。
  */
 /**
- * 大小写 + 变音符号都不敏感 —— 同一个国家/俱乐部上游有各种写法：
- * "Curaçao" / "Curacao"、"Côte d'Ivoire" / "Cote d'Ivoire"、"Ulsan HD" / "Ulsan hd"。
- * 统一剥掉声调符号再比，省得为一个撇号补一条映射。
+ * 归一化键：大小写、声调符号、撇号、连字符、俱乐部后缀都不敏感。
+ *
+ * 2026-12-03 扩写原因：亚冠精英/亚冠二级换赛季后，ESPN 把同一批俱乐部换了写法，
+ * 快照里一下多出 30 支「没有中文名」的球队（` vs 利雅得胜利` 这种一条边空着）。
+ * 逐条补 47 个名字既容易写错译名、又挡不住下次换写法，所以先把**写法差异**归一：
+ *   `East Bengal FC` / `SC East Bengal`      → east bengal
+ *   `Al-Seeb Club` / `Al-Seeb`               → al seeb
+ *   `Daejeon Hana Citizen FC` / `... Citizen` → daejeon hana citizen
+ *   `Shabab Al Ahli` / `Shabab Al-Ahli`      → shabab al ahli
+ * 归一后仍对不上的（`Pakhtakor` vs `Pakhtakor Tashkent` 这类真的少了地名的）才单独补键，
+ * 见 CLUB_ZH 里 2026-12-03 那一段。
+ *
+ * ⚠️ 只剥**独立的**后缀词（\b 边界），不会把 `FCSB` 这种队名拆坏。
  */
 const foldKey = (s) => String(s)
   .normalize('NFD').replace(/[\u0300-\u036f]/g, '') // 剥声调：Curaçao → Curacao
   .replace(/['’`]/g, '') // 剥撇号：Côte d'Ivoire → Cote dIvoire
+  .replace(/[–—-]/g, ' ') // 连字符统一成空格：Al-Hilal → Al Hilal
+  .replace(/\b(fc|sc|cf|afc|fk|club)\b/gi, ' ') // 剥俱乐部后缀：East Bengal FC → East Bengal
+  .replace(/\s+/g, ' ')
   .toLowerCase().trim()
 
 const NAME_LC = {}
@@ -811,6 +831,24 @@ function nameZh(name) {
   if (m) {
     const base = nameZh(m[1])
     if (base) return `${base}${m[2].toUpperCase()}`
+  }
+  // 唯一的包含匹配：上游对同一支俱乐部会写成带/不带地名或赞助商前缀的样子
+  // （Pakhtakor / Pakhtakor Tashkent、BG Tampines Rovers / Tampines Rovers、
+  //  Persib / Persib Bandung、Nasaf Qarshi / FC Nasaf）。
+  // 🔴 只接受**唯一**命中；命中两支以上就放弃返回空，交给调用方回落英文名 ——
+  //    翻错队名（把 A 队叫成 B 队）比显示英文名严重得多，这是用户定的红线。
+  const needle = foldKey(s)
+  if (needle.length >= 5) {
+    let hit = ''
+    let hits = 0
+    for (const key of Object.keys(NAME_LC)) {
+      if (key.length < 5) continue
+      if (key.indexOf(needle) === -1 && needle.indexOf(key) === -1) continue
+      hits += 1
+      hit = NAME_LC[key]
+      if (hits > 1) break
+    }
+    if (hits === 1) return hit
   }
   return ''
 }

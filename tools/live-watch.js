@@ -582,7 +582,9 @@ async function main() {
   let roundsSinceWrite = 0
   let idleWritesSkipped = 0
   let writeFailed = false
-  let notificationFailed = false
+  // 通知按「批次成功/失败」累计，不再用一个布尔代表全部：
+  // 20 个收件人里挂 1 个只该告警，一条都没送出去才算本步的核心产出出了问题。
+  const notifyStats = { sent: 0, failed: 0 }
 
   // eslint-disable-next-line no-constant-condition
   while (true) {
@@ -692,9 +694,12 @@ async function main() {
       try {
         const result = await require('./match-notification-push').main(cloud)
         console.log('[match-notification:live]', JSON.stringify(result))
-        if (result.failed) notificationFailed = true
+        if (result) {
+          notifyStats.sent += Number(result.sent) || 0
+          notifyStats.failed += Number(result.failed) || 0
+        }
       } catch (err) {
-        notificationFailed = true
+        notifyStats.failed += 1
         console.error('[match-notification:live]', err && err.message || 'failed')
       }
     }
@@ -727,7 +732,65 @@ async function main() {
     `[live-watch] 完成：${round} 轮，共 ${total} 场`
     + (idleWritesSkipped ? `，内容未变跳过 ${idleWritesSkipped} 次云端写入` : '')
   )
-  if (writeFailed || notificationFailed || Object.values(sourceHealth).some(s => !s.ok)) process.exitCode = 2
+  const verdict = judgeExit({ writeFailed, notify: notifyStats, sourceHealth })
+  verdict.warnings.forEach((w) => console.log(`::warning::${w}`))
+  if (verdict.code) {
+    verdict.errors.forEach((e) => console.log(`::error::${e}`))
+    process.exitCode = verdict.code
+  }
+}
+
+/**
+ * 本班退出码判定（2026-12-03 拆档）。
+ *
+ * 🔴 旧逻辑 `writeFailed || notificationFailed || 任一源失败 → exitCode 2` 制造了
+ *    大量假警：40 个班次里 5 班 step 20（本步）红，抽样 4/5 是单个联赛源抖动，
+ *    数据其实完好。而且本步报红 **不影响下游判定** —— 紧随其后的 `livehealth`
+ *    （`check-cloud.js --live`，`if: always()`）才是「用户看到的比分新不新鲜」的
+ *    权威判据，它照样会跑。等于同一件事被报了两次，粗的那次还常年误报。
+ *
+ * 分档口径：
+ *   0 = 正常。允许**部分**源失败、部分通知失败，都降级为 `::warning::` 写明数量与键名。
+ *   2 = 本班核心产出丢失：云端写入失败（比分没落库），或**所有**上游源同时失败
+ *       （那是上游整体不可用，不是抖动）。
+ *   3 = 云环境被隔离，由 cloud-outage 的抛错路径决定，不经过这里。
+ *
+ * 为什么「所有源都失败才算红」：45+ 个源里偶尔一两个 429 / 超时是常态；
+ * 全灭则说明网络出口或上游整体挂了，必须有人看。
+ */
+function judgeExit({ writeFailed, notify, sourceHealth }) {
+  const entries = Object.entries(sourceHealth || {})
+  const badKeys = entries.filter(([, v]) => !v || !v.ok).map(([k]) => k)
+  const total = entries.length
+  const sourceOutage = total > 0 && badKeys.length === total
+  const sent = Number((notify || {}).sent) || 0
+  const notifyFailed = Number((notify || {}).failed) || 0
+  // 一条都没送出去才算失败；部分失败下一轮/下一班次会重试（队列里仍是 pending）
+  const notifyAllFailed = notifyFailed > 0 && sent === 0
+  const warnings = []
+  const errors = []
+
+  if (badKeys.length && !sourceOutage) {
+    const shown = badKeys.slice(0, 8).join(', ')
+    warnings.push(`[live-watch] 本轮 ${badKeys.length}/${total} 个源失败（已降级，不阻断）：${shown}${badKeys.length > 8 ? ' …' : ''}`)
+  }
+  if (notifyFailed && !notifyAllFailed) {
+    warnings.push(`[live-watch] 通知部分失败：成功 ${sent} 条 / 失败 ${notifyFailed} 次（已降级，未送达项由后续班次重试）`)
+  }
+
+  if (writeFailed) {
+    errors.push('[live-watch] 云端写入失败：本班实时比分没有落库')
+    return { code: 2, warnings, errors }
+  }
+  if (sourceOutage) {
+    errors.push(`[live-watch] ${total} 个上游源全部失败，判定为上游整体不可用`)
+    return { code: 2, warnings, errors }
+  }
+  if (notifyAllFailed) {
+    errors.push(`[live-watch] 通知 ${notifyFailed} 次全部失败，本轮没有任何一条推送送达`)
+    return { code: 2, warnings, errors }
+  }
+  return { code: 0, warnings, errors }
 }
 
 function expectedSources() {
@@ -752,4 +815,4 @@ if (require.main === module) {
   })
 }
 
-module.exports = { main, zhLiveStatus, kplStatusText, kplEffectiveStatus, scan, scanKpl, scanLol, scanTennis, espnDates, TARGETS, LOL_KEYS, preserveLastGoodLolRows, retainFinalRows, nearStart, expectedSources, probeActivity }
+module.exports = { main, judgeExit, zhLiveStatus, kplStatusText, kplEffectiveStatus, scan, scanKpl, scanLol, scanTennis, espnDates, TARGETS, LOL_KEYS, preserveLastGoodLolRows, retainFinalRows, nearStart, expectedSources, probeActivity }

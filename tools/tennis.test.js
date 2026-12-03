@@ -400,8 +400,12 @@ test('ranking weekly mode preserves China filtering, player profile links and re
   assert.match(page.onShareAppMessage().path, /scope=china/)
   page.onTennisScopeTap({ currentTarget: { dataset: { scope: 'all' } } })
   assert.equal(page.data.rankRows.length, 100)
-  assert.equal(page.shareRows()[0].name, '辛纳')
-  const row = page.data.rankRows[0]
+  // ⚠️ 不要写死「榜首是谁」：排名每个周一都会变（12-03 刷新后第一位从辛纳变成兹维列夫，
+  //    这条断言当场报错）。要验的是「分享行取的是榜首那一条、并且有中文名」。
+  const topRow = page.data.rankRows[0]
+  assert.equal(page.shareRows()[0].name, topRow.zh || topRow.name || topRow.en)
+  assert.match(String(page.shareRows()[0].name), /[\u4e00-\u9fa5]/, '榜首分享行应显示中文名')
+  const row = topRow
   page.onTennisRowTap({ currentTarget: { dataset: { id: row.id } } })
   assert.match(destination,/tennis-player/);const params=new URLSearchParams(destination.split('?')[1]);assert.equal(params.get('name'),row.en);assert.equal(params.get('comp'),'atp')
   page.onCompTap({ currentTarget: { dataset: { key: 'wta' } } })

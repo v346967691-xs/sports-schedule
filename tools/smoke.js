@@ -179,8 +179,12 @@ async function run() {
   const finBlank = finDeco.filter((m) => !String(m._statusLabel).trim())
   check('卡片：已结束的状态文案非空', finBlank.length === 0, `空文案 ${finBlank.length} 场`)
   const finLabels = Array.from(new Set(finDeco.map((m) => m._statusLabel)))
-  const finOffEnum = finLabels.filter((s) => ['已结束', '已延期', '点球大战', '加时赛'].indexOf(s) === -1)
-  check('卡片：已结束的状态文案沿用上游口径（已结束 / 已延期 / 点球大战 / 加时赛）',
+  // 白名单是 `utils/match-status.js` 里全部合法出口 —— 加新口径必须同步加到这里，
+  // 否则界面上会冒出没翻译的英文原句（2026-12-03 补上网球的「退赛 / 不战而胜」：
+  // `retir|withdraw` → 退赛、`walk.?over` → 不战而胜，都是上游正规状态）。
+  const STATUS_LABELS = ['已结束', '已延期', '点球大战', '加时赛', '退赛', '不战而胜']
+  const finOffEnum = finLabels.filter((s) => STATUS_LABELS.indexOf(s) === -1)
+  check('卡片：已结束的状态文案沿用上游口径（已结束 / 已延期 / 点球大战 / 加时赛 / 退赛 / 不战而胜）',
     finOffEnum.length === 0,
     finOffEnum.length ? `枚举外文案 ${finOffEnum.slice(0, 3).join(' / ')}` : finLabels.join(' / '))
   check('fmt.sinceText 已删除（它算的是开赛时长，天然无法表达「结束时刻」）',
@@ -356,8 +360,8 @@ async function run() {
   const chnTeams = dataMod.teamsOf('chn')
   check('数据层：中国之队可抽出国字号球队', chnTeams.some((t) => /^中国/.test(t.display)),
     chnTeams.map((t) => t.display).join('/'))
-  check('数据层：中国之队含 U23 亚运队（补录，ESPN 不覆盖亚运会）',
-    chnTeams.some((t) => /U23/.test(t.display)), chnTeams.filter((t) => /U23/.test(t.display)).map((t) => t.display).join('/'))
+  // ⚠️ 补录球队是否进快照的断言放在下面「补录通道」那段之后（需要 manualMod / mRange）。
+  //    这里只验「中国之队」这个分类本身抽得出国字号。
   // 过滤发生在页面层：chn 分类只开放国字号，对手（越南/马尔代夫/韩国U23…）不进候选
   teamsOpts.onCatTap.call(ctxTeams, { currentTarget: { dataset: { key: 'chn' } } })
   check('关注页：中国之队只列国字号，对手不开放关注',
@@ -375,6 +379,21 @@ async function run() {
   check('数据层：补录表窗口内的比赛都进了快照',
     inRangeManual.every((m) => dataMod.matches().some((x) => x.id === m.id)),
     `补录 ${manualMod.length} 场，窗口内 ${inRangeManual.length} 场（窗口 ${mRange.from}~${mRange.to}）`)
+  // ⚠️ 补录球队是否进「中国之队」：只在补录表里有落在窗口内的条目时才成立。
+  //    亚运会结束后，那条 9-30 的记录落到滚动窗口（14 回看 + 45 前瞻）之外，
+  //    快照里自然没有 U23 亚运队 —— 那是窗口滚动，不是缺陷。
+  //    改成条件断言：有窗口内补录就必须出现对应球队；没有就写明为何跳过，
+  //    而不是让守卫常年常红（原写法直接点名 U23，12-03 起就红了）。
+  const manualTeams = []
+  inRangeManual.forEach((m) => {
+    ;[m.home, m.away].forEach((t) => { if (t && t.zh && manualTeams.indexOf(t.zh) === -1) manualTeams.push(t.zh) })
+  })
+  const manualMissing = manualTeams.filter((zh) => !chnTeams.some((t) => t.display === zh))
+  check('数据层：窗口内的补录球队都出现在中国之队里（亚运会这类 ESPN 不覆盖的赛事）',
+    manualMissing.length === 0,
+    inRangeManual.length
+      ? `窗口内 ${inRangeManual.length} 场，需覆盖 ${manualTeams.join('/')}${manualMissing.length ? `，缺 ${manualMissing.join('/')}` : ''}`
+      : `补录 ${manualMod.length} 条均落在窗口外（${mRange.from}~${mRange.to}），本条跳过`)
   // ⚠️ 不能拿 upcoming().length 直接等于「upcoming+live」的总数：upcoming() 还会砍掉
   //    「日期已过但上游还没翻状态」的比赛（比如 23:00 开赛、跨零点还没更新），
   //    这种跨零点场次时有时无，直接比总数会随开赛时刻时红时绿。按定义验。
@@ -1974,6 +1993,34 @@ async function run() {
   require(path.join(ROOT, 'data/match-details.js')).buckets.forEach((b) => Object.keys(b.payload || {}).forEach((k) => {
     if (b.payload[k].kpl && !kplPayload) kplPayload = b.payload[k]
   }))
+  // 🔴 2026-12-03：真实 payload 优先（能验上游真实形状），但**不能只靠它**。
+  //    详情夹具是滚动窗口的产物：KPL 一进休赛期、或那次 sync 没抓到新数据，
+  //    快照里就没有 KPL 场次，这条守卫就变成「本地 payload 里没有 kpl 数据」的常红。
+  //    改成内联夹具兜底 —— 位置对位、逐局累计这些**逻辑**本来就不该依赖上游当天有没有比赛。
+  let kplSource = 'real'
+  if (!kplPayload) {
+    const people = {}
+    const picks = []
+    for (let round = 0; round < 3; round += 1) {
+      const one = []
+      for (let q = 1; q <= 5; q += 1) {
+        one.push({ i: `h${q}`, h: `hero${q}` })
+        one.push({ i: `a${q}`, h: `hero${q}` })
+        people[`h${q}`] = { n: `主${q}`, r: `主真名${q}`, q, t: 'h' }
+        people[`a${q}`] = { n: `客${q}`, r: `客真名${q}`, q, t: 'a' }
+      }
+      picks.push(one)
+    }
+    const heroes = {}
+    for (let q = 1; q <= 5; q += 1) heroes[`hero${q}`] = `英雄${q}`
+    kplPayload = {
+      kpl: {
+        list: [{ n: 1, w: 'h', s: 'h' }, { n: 2, w: 'a', s: 'a' }, { n: 3, w: 'h', s: 'h' }],
+        picks, people, heroes,
+      },
+    }
+    kplSource = 'fixture'
+  }
   if (kplPayload) {
     const kv = kplView.buildKpl(kplPayload, '主队甲', '客队乙')
     check('KPL 视图：默认落在最后一局（点开已结束比赛最想看决胜局）',
@@ -1982,7 +2029,7 @@ async function run() {
     check('KPL 视图：每局两队都按位置对位成行（不许再出现整列竖排）',
       !!kv && kv.rounds.every((r) => r.rows.length === 5
         && r.rows.every((row) => row.l && row.r && row.pos)),
-      kv ? `${kv.rounds.length} 局 × ${kv.rounds[0].rows.length} 行` : 'null')
+      kv ? `${kv.rounds.length} 局 × ${kv.rounds[0].rows.length} 行（来源 ${kplSource}）` : 'null')
     check('KPL 视图：局分是逐局累计（不是击杀比分，上游没这个数据）',
       !!kv && kv.rounds[kv.rounds.length - 1].hs + kv.rounds[kv.rounds.length - 1].as === kv.rounds.length,
       kv ? `终局 ${kv.rounds[kv.rounds.length - 1].hs}:${kv.rounds[kv.rounds.length - 1].as}` : 'null')
@@ -2224,7 +2271,15 @@ async function run() {
   if (fsMod.existsSync(mdFile)) {
     const mdData = require(mdFile)
     const all = []
-    mdData.buckets.forEach((b) => Object.keys(b.payload || {}).forEach((k) => all.push(b.payload[k])))
+    // 🔴 每条详情必须记住它来自哪个日桶（2026-12-03 修）。
+    //    线上 `utils/data.js:matchDetail()` 是按**当前快照的开赛日**取桶
+    //    （`.eq('id', 'd-' + dayStampCN(match.start))`），旧桶根本读不到。
+    //    这里如果只按 id 摊平，就会把「上游改过期的同一 event」在旧桶里的统计
+    //    张冠李戴到今天的比赛上 —— 实测 liga-401882849 从 10-10 被改到 12-09，
+    //    冒烟因此报「赛前场次有统计」，而线上是安全的。夹具口径必须跟线上一致。
+    mdData.buckets.forEach((b) => Object.keys(b.payload || {}).forEach((k) => {
+      all.push(Object.assign({}, b.payload[k], { _bucketDay: String(b.day || '') }))
+    }))
     const evs = all.reduce((acc, d) => acc.concat(d.events || []), [])
   // 🔴 上游会冒出新句式（2026-10-06 出现 "VAR - (Red) Card Upgrade"），
   //    事件字典漏了就会把英文原句画进界面 —— 加映射后必须重抓才生效。
@@ -2283,16 +2338,25 @@ async function run() {
     /* ---------- 赛前预览：未开赛的比赛也要有「近况 + 交锋」 ---------- */
     const mdToday = new Date(Date.now() + 8 * 3600 * 1000).toISOString().slice(0, 10)
     const upIds = (matches() || []).filter((x) => x.status === 'upcoming').map((x) => x.id)
-    const pre = all.filter((d) => upIds.indexOf(d.id) > -1)
+    const startOf = {}
+    ;(matches() || []).forEach((x) => { startOf[x.id] = new Date(x.start).getTime() })
+    const dayStampOf = (iso) => {
+      const ms = new Date(iso).getTime()
+      if (!Number.isFinite(ms)) return ''
+      const d = new Date(ms + 8 * 3600 * 1000)
+      return `${d.getUTCFullYear()}${String(d.getUTCMonth() + 1).padStart(2, '0')}${String(d.getUTCDate()).padStart(2, '0')}`
+    }
+    // 与线上同口径：只有「桶日期 == 该场开赛日」的详情才算这场比赛的
+    const pre = all.filter((d) => upIds.indexOf(d.id) > -1 && d._bucketDay === dayStampOf(startOf[d.id]))
     check('详情：未来 7 天内开赛的比赛都已抓到（赛前预览）',
-      upIds.length > 0 && pre.length > 0, `赛程里 ${upIds.length} 场未开赛，已抓 ${pre.length} 场`)
+      upIds.length > 0 && pre.length > 0,
+      `赛程里 ${upIds.length} 场未开赛，已抓 ${pre.length} 场`
+      + (pre.length === 0 && all.length ? `（本地夹具 ${all.length} 条都已过桶，需重跑 tools/match-detail.js）` : ''))
     // 🔴 **必须再按「此刻是否已开球」筛一遍**。
     //    快照天生滞后一个同步周期：刚开球的比赛快照里还写着 `upcoming`，
     //    但上游此刻已经返回事件/统计了 —— 这是**对的**（比赛真的在踢），不是 bug。
     //    不筛的话，每天开球那一刻这条守卫必然假报警（踩过：nations-401861111，
     //    快照 13:00Z 开球、13:33Z 抓详情，拿到 4 条事件 + 9 项统计）。
-    const startOf = {}
-    ;(matches() || []).forEach((x) => { startOf[x.id] = new Date(x.start).getTime() })
     const notKickedOff = pre.filter((d) => startOf[d.id] > Date.now())
     check('详情：赛前场次没有事件与统计（页面据此隐藏那两块）',
       notKickedOff.every((d) => !(d.events || []).length && !(d.stats || []).length),
@@ -3928,6 +3992,13 @@ async function run() {
   const hbRounds = Number((lwSrc.match(/const HEARTBEAT_ROUNDS = (\d+)/) || [])[1])
   check('实时比分：心跳上限存在且不超过 10 轮（别让客户端分不清「没变」和「挂了」）',
     Number.isFinite(hbRounds) && hbRounds >= 1 && hbRounds <= 10, `${hbRounds} 轮 ≈ ${hbRounds} 分钟`)
+  // 🔴 2026-12-03 拆档：本步只在「写入失败 / 全部源同时失败」时报红。
+  //    旧写法「任一源失败 → exit 2」在 40 班里误报 5 次（抽样 4/5 假警），
+  //    而下游 check-cloud --live 才是数据健康权威判据。这条守住不许改回去。
+  check('实时比分：个别源抖动只降级告警，不让整个盯场步骤报红',
+    /judgeExit\(\{ writeFailed, notify: notifyStats, sourceHealth \}\)/.test(lwSrc)
+    && !/writeFailed \|\| notificationFailed \|\| Object\.values\(sourceHealth\)\.some/.test(lwSrc),
+    '退出码必须经 judgeExit 分档')
 
   // 云环境隔离/停服时早退并以退出码 3 标记不可用，避免误报健康。
   //    否则每 15 分钟一班全飘红，一天 96 封 GitHub 失败邮件，还会白烧 Actions 分钟数。

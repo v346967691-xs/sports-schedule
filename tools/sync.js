@@ -534,7 +534,10 @@ function lolTeam(raw, accent, compKey) {
   const team = {
     id: code,
     name: isNational ? (raw.name || '待定') : code,
-    zh: isNational ? (zhNames.lolZh(code) || TEAM_CN[code] || '') : '',
+    // 亚运会国家队的 code 是 IOC 三字码，lolZh 只认得一部分（CHN/TPE/HKG）；
+    // 兜底走 nameZh 的英文名表 —— 否则 `CTPE` / `KOR` 这类会整片空着，
+    // 界面上就是 "Chinese Taipei"（2026-12-03 实测 9 场亚运电竞如此）。
+    zh: isNational ? (zhNames.lolZh(code) || TEAM_CN[code] || zhNames.nameZh(raw.name) || '') : '',
     abbr: code,
     color: accent,
   }

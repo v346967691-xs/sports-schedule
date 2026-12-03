@@ -24,8 +24,12 @@
  *      干净 checkout，本地文件留不住）。
  *   3. 与积分榜同级别：失败只告警，绝不让赛程主链路跟着失败。
  *
- * ⚠️ ⑤ 是最贵的一块：`data/match-details.js` 是**打进包**的（包体积是稀缺资源），
+ * ⚠️ ⑤ 是最贵的一块：`data/match-details.js` 体积最大（2026-12-03 实测 671KB+），
  *    所以阵容只在「开赛后 48 小时内」保留，细节见 pickLineups 与 LINEUP_KEEP_DAYS。
+ *    🔴 更正（2026-12-03）：这个文件**已经不在包里**了 —— `project.config.json` 的
+ *    `packOptions.ignore` 里有它，详情走云端 `match_detail` 表按日桶读取
+ *    （`utils/data.js:matchDetail`）。所以它只影响仓库体积和本地冒烟夹具，
+ *    不再吃 2MB 主包额度；但「别存原文、只留抽取字段」的约束仍然成立，云表也是稀缺资源。
  */
 const fs = require('fs')
 const path = require('path')

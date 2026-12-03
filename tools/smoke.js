@@ -56,12 +56,62 @@ global.Component = function (obj) { global.__component = obj }
 const noop = () => {}
 
 const ROOT = path.join(__dirname, '..')
+
+/* ════════════════════════════════════════════════════════════
+ * 快照时间锚（2026-12-03 加）
+ *
+ * 冒烟验的是「逻辑」，不是「快照新不新鲜」。但页面层断言天然依赖「今天」：
+ * 一旦 `data/matches.js` 的 range.to 早于今天，首页/赛程页的「即将开赛」
+ * 必然是空的 —— 冒烟就从「全绿」退化成「两条常红」，再往后直接崩在
+ * `matchRows(s.rows)[0].match`（11-29 的快照跑到 12-02 就崩了，见 174 行）。
+ *
+ * 这里的做法：**快照不含今天时，把全局 `Date` 的「现在」锚回快照区间内**
+ * （range.to 往前 9 天），让 700+ 条断言照常真跑。
+ *
+ * ⚠️ 故意不用「快照过期就跳过页面断言」那种写法：跳过会让冒烟在长期不更新
+ *    快照的仓库里悄悄变成全绿空壳，等于把守卫拆了。
+ * ⚠️ 快照包含今天时**不锚**，优先验真实时间线；刷新过快照的仓库行为不变。
+ * 🔴 数据新鲜度不归冒烟管：CI 同步班次 + `tools/check-cloud.js` 才是那道闸。
+ * ════════════════════════════════════════════════════════════ */
+const snapshotRange = (() => {
+  try {
+    const snap = require(path.join(ROOT, 'data/matches.js'))
+    return (snap && snap.range) || (snap && snap.meta && snap.meta.range) || {}
+  } catch (e) {
+    return {}
+  }
+})()
+const realToday = new Date(Date.now() + 8 * 3600000).toISOString().slice(0, 10)
+let timeAnchorNote = ''
+if (!process.env.SMOKE_NO_ANCHOR && snapshotRange.to && snapshotRange.to < realToday) {
+  const dayMs = 86400000
+  const toMs = new Date(snapshotRange.to + 'T12:00:00+08:00').getTime()
+  const fromMs = snapshotRange.from ? new Date(snapshotRange.from + 'T12:00:00+08:00').getTime() : toMs - 9 * dayMs
+  // 锚点留出 9 天余量给「7 天内有比赛」「关注球队未来赛程」这类窗口断言
+  const anchorMs = Math.max(fromMs + dayMs, toMs - 9 * dayMs)
+  const RealDate = Date
+  class AnchoredDate extends RealDate {
+    constructor(...args) {
+      if (args.length === 0) super(anchorMs)
+      else super(...args)
+    }
+    static now() { return anchorMs }
+  }
+  global.Date = AnchoredDate
+  timeAnchorNote = new RealDate(anchorMs + 8 * 3600000).toISOString().slice(0, 10)
+}
+
 const results = []
 function check(name, cond, extra) {
   results.push({ name, ok: !!cond, extra: extra || '' })
 }
 
 async function run() {
+  if (timeAnchorNote) {
+    console.log(`⚠️  本地快照区间 ${snapshotRange.from}~${snapshotRange.to} 已不含今天（${realToday}）`)
+    console.log(`    本次把「现在」锚到 ${timeAnchorNote}，页面断言照常执行（验逻辑，不验数据新鲜度）`)
+    console.log('    要验真实时间线，先刷新快照：node tools/sync.js\n')
+  }
   const matchRows = (rows) => rows.filter((r) => r.type === 'match')
   const headRows = (rows) => rows.filter((r) => r.type === 'head')
   const matchRowCount = (rows) => matchRows(rows).length
@@ -171,7 +221,11 @@ async function run() {
   check('赛程页：默认足球且已展开', s.activeCat === 'football' && matchRowCount(s.rows) > 0, `比赛行 ${matchRowCount(s.rows)}`)
   check('赛程页：每个日期头下面都跟着比赛', headFollowedByMatch(s.rows))
   check('赛程页：比赛行带完整对阵字段', matchRows(s.rows).every((r) => r.match.home.zhName && r.match.away.zhName && r.match._compName))
-  check('赛程页：卡片带赛事名', matchRows(s.rows)[0].match._compName === compMap()[matchRows(s.rows)[0].match.comp].name)
+  // ⚠️ 这里必须带空值兜底：快照若真的空到一场未来比赛都没有（区间过期且没锚住），
+  //    裸写 `[0].match` 会让整个冒烟在 700 条断言跑到一半时直接崩掉，红点全看不见。
+  const firstCard = matchRows(s.rows)[0]
+  check('赛程页：卡片带赛事名', !!firstCard && firstCard.match._compName === compMap()[firstCard.match.comp].name,
+    firstCard ? firstCard.match._compName : '没有比赛行')
 
   schOpts.onModeTap.call(ctxSch, { currentTarget: { dataset: { mode: 'finished' } } })
   s = ctxSch.data
@@ -546,13 +600,13 @@ async function run() {
     ctxBriefBg.texts.join(' | ').slice(0, 60))
 
   // 底图文件必须真的在包里，否则 loadBg 静默失败、悄悄退回纯色底
-  const bgFiles = ['football','basketball','esports','tennis'].map(cat=>'images/share-match-'+cat+'.jpg').concat('images/share-brief.jpg')
+  const bgFiles = ['football','basketball','esports','tennis'].map(cat=>'images/share-match-'+cat+'.jpg').concat('pages/brief/share-brief.jpg')
   const badBg = bgFiles.filter((f) => {
     try { return fsMod.statSync(path.join(ROOT, f)).size > 200 * 1024 } catch (e) { return true }
   })
   check('卡图：四类比赛及日报底图已进包且单张 ≤ 200KB', badBg.length === 0, badBg.join(' '))
   check('卡图：BG 常量已指向底图',
-    posterMod.BG.match === '/images/share-match-football.jpg' && ['football','basketball','esports','tennis'].every(cat=>posterMod.BG.matches[cat]==='/images/share-match-'+cat+'.jpg') && posterMod.BG.brief === '/images/share-brief.jpg')
+    posterMod.BG.match === '/images/share-match-football.jpg' && ['football','basketball','esports','tennis'].every(cat=>posterMod.BG.matches[cat]==='/images/share-match-'+cat+'.jpg') && posterMod.BG.brief === '/pages/brief/share-brief.jpg')
 
   /* ── 2026-10-08 新增四张分享卡：榜单 / 球员 / 球队 / 赛程 ──
      🔴 这四张**一律代码画、不配底图**：包体积余量只有 ~320KB，一张底图 ~110KB，

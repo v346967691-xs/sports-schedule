@@ -38,7 +38,9 @@ const BG = {
     esports: '/images/share-match-esports.jpg',
     tennis: '/images/share-match-tennis.jpg',
   },
-  brief: '/images/share-brief.jpg',
+  // 🔴 2026-12-03：日报底图挪进 `pages/brief` 分包（主包余量只剩 60KB，撑不住下一次快照）。
+  //    唯一使用方就是 pages/brief 自己，分包加载后即可访问；不要再挪回主包。
+  brief: '/pages/brief/share-brief.jpg',
 }
 
 /** 载入底图；失败或没配置都返回 null，绘制时自动退回纯色底，不崩 */

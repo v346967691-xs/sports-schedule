@@ -1,6 +1,6 @@
 name: 赛程刷新与比分更新（每30分钟触发，内部节流）
 
-# 50,000 点方案：仓库与 cron-job.org 都采用 :00/:30，每班采集13分钟。
+# 50,000 点方案：仓库与 cron-job.org 都采用 :00/:30，每班采集10分钟。
 # 外部触发必须同步修改；concurrency 不会把错开的两条触发自动去重。
 # 采集期间每30秒检查一次；批次之间展示最新已知比分，不承诺持续实时。
 # 大快照仍90分钟节流，详情仍180分钟；不要用增加全量同步频率补偿采集空档。
@@ -28,7 +28,7 @@ concurrency:
 jobs:
   sync:
     runs-on: ubuntu-latest
-    # 作业包含前序同步、最多 13 分钟的比分采集和最终新鲜度校验；最坏约 21 分钟。
+    # 作业包含前序同步、最多 10 分钟的比分采集和最终新鲜度校验；最坏约 18 分钟。
     # 与 30 分钟调度周期同宽，限制单次故障占用并发组的时间。
     timeout-minutes: 30
     env:
@@ -184,8 +184,15 @@ jobs:
           if [ -n "$NOTIFY_TOKEN" ]; then echo "::add-mask::$NOTIFY_TOKEN"; fi
           NODE_OPTIONS="--require=$GITHUB_WORKSPACE/tools/cloud-usage.js" node tools/match-notification-push.js
 
-      # 每半小时运行一批，计划采集13分钟；每轮完成后的等待仍为30秒。
-      # 网络与单轮扫描会占用时间，因此13分钟不是精确轮数或实时性保证。
+      # 每半小时运行一批，计划采集10分钟；每轮完成后的等待仍为30秒。
+      # 网络与单轮扫描会占用时间，因此10分钟不是精确轮数或实时性保证。
+      # 🔴 为什么是 10 而不是 13（2026-12-08）：计费只认「5 分钟活跃窗口」，
+      #    13 分钟跨 3 个窗口、10 分钟只跨 2 个 —— 3→2 才是真降档，13→12 落在同一档等于没改。
+      #    起因：12-08 08:39 读数 47.8%，时间进度 44.53%（+3.27），剩余 26,122 点 / 16 天，
+      #    打平线 1,633 点/天，而实测 1,979 点/天（长窗口 12-04 10:03→12-08 08:39，3.942 天 +7,801 点）
+      #    ⇒ 超支约 21%，需砍约 20%。
+      # ⚠️ 面板按批结算、有小时级延迟：判成本只看 ≥3 天的长窗口，别拿单班或单日增量下结论。
+      # ⚠️ 回滚：把下面命令里的 10 改回 13 即可（--every 不用动）。
       # 没有活跃或临近开赛比赛时允许提前退出。
       # 退出码分档（2026-12-03）：本步只在「云端写入失败」或「全部上游源同时失败」时报红；
       # 个别联赛源抖动、个别通知未送达只打 ::warning::，不阻断 —— 数据健康由下一步
@@ -202,7 +209,7 @@ jobs:
           WECHAT_MINIPROGRAM_STATE: ${{ vars.WECHAT_MINIPROGRAM_STATE || 'formal' }}
         run: |
           if [ -n "$NOTIFY_TOKEN" ]; then echo "::add-mask::$NOTIFY_TOKEN"; fi
-          NODE_OPTIONS="--require=$GITHUB_WORKSPACE/tools/cloud-usage.js" node tools/live-watch.js --minutes=13 --every=30 --notify
+          NODE_OPTIONS="--require=$GITHUB_WORKSPACE/tools/cloud-usage.js" node tools/live-watch.js --minutes=10 --every=30 --notify
 
       # 即使盯场因某个联赛源失败而报红，也检查云端是否已有新鲜且完整的实时心跳。
       - name: 校验实时比分新鲜度

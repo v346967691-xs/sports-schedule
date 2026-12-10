@@ -183,8 +183,8 @@ const TARGETS = [
  */
 const COMP_RANK = [
   'ucl', 'epl', 'liga', 'seriea', 'bundesliga', 'ligue1', 'uel', 'uecl',
-  'csl', 'acl', 'acl2', 'mls', 'lib', 'wucl', 'chn', 'nba', 'cba',
-  'nations', 'asiacup', 'friendly', 'u17', 'u17w', 'cnl', 'worlds', 'demacia',
+  'csl', 'acl', 'chn', 'nba', 'cba',
+  'nations', 'asiacup', 'friendly', 'u17', 'u17w', 'worlds', 'demacia',
   'lpl', 'lck', 'kpl', 'lec', 'msi', 'agames',
 ]
 

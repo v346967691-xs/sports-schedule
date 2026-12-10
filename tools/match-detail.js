@@ -89,13 +89,8 @@ const SLUG = {
   uecl: 'uefa.europa.conf',
   csl: 'chn.1',
   acl: 'afc.champions',
-  // 亚冠二级有中超球队（2026 赛季上海申花），详情照抓
-  acl2: 'afc.cup',
-  wucl: 'uefa.wchampions',
-  mls: 'usa.1',
-  lib: 'conmebol.libertadores',
-  // 2026-10-07 重新加回来，走 SLIM_DETAIL 精简模式（只存事件 + 统计），理由见下方注释
-  cnl: 'concacaf.nations.league',
+  // 🔴 2026-12-10 剔除 acl2 / wucl / mls / lib / cnl（连同它们的详情抓取），
+  //    理由见 tools/sync.js 的 COMPETITIONS 注释。
   asiacup: 'afc.asian.cup',
   friendly: 'fifa.friendly',
   u17: 'fifa.world.u17',
@@ -122,8 +117,10 @@ const BASKETBALL = { nba: true }
  * ⚠️ 连带好处：精简后「赛前抓的那一次」等于纯空壳（没有 events/stats，
  *    也不存 form/h2h），写入侧 `hasContent()` 判据会直接丢掉它 → 赛前不占体积。
  *    配合 targets 里「精简赛事不抓 upcoming」，连那一次请求都省了。
+ *
+ * 🔴 2026-12-10：cnl 已从赛事清单剔除，精简模式只剩国际友谊赛一家。
  */
-const SLIM_DETAIL = { friendly: true, cnl: true }
+const SLIM_DETAIL = { friendly: true }
 
 /**
  * 抽取结果的 schema 版本。

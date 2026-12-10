@@ -1003,7 +1003,7 @@ async function run() {
   // 大类里的展示顺序（2026-10-02 用户定）：欧冠→五大联赛→欧国联→国字号→欧联→中超 /
   // NBA→CBA / 全球总决赛→德玛西亚杯→LPL→LCK→KPL→LEC→季中赛→亚运会
   const ORDER = {
-    football: 'ucl,epl,liga,seriea,bundesliga,ligue1,nations,chn,uel,uecl,csl,acl,acl2,wucl,mls,lib,cnl,asiacup,u17,u17w,friendly',
+    football: 'ucl,epl,liga,seriea,bundesliga,ligue1,nations,chn,uel,uecl,csl,acl,asiacup,u17,u17w,friendly',
     basketball: 'nba,cba',
     esports: 'worlds,demacia,lpl,lck,kpl,lec,msi,agames',
   }
@@ -1860,11 +1860,9 @@ async function run() {
   check('射手榜：中文队名必须含汉字（防止回填英文 / 被 NBA 词典污染）',
     badTeamZh.length === 0,
     badTeamZh.length ? badTeamZh.slice(0, 3).map((p) => p.tz).join(' / ') : `${scFlat.filter((p) => p.tz).length} 条队名全是汉字`)
-  const libBad = scFlat.filter((p) => p.comp === 'lib' && ['5', '8', '17'].indexOf(String(p.t)) > -1
-    && !/^(博卡青年|拉普拉塔大学生|罗萨里奥中央)$/.test(p.tz))
-  check('射手榜：解放者杯的小 id 没被 NBA 队名污染（5/8/17 → 博卡/大学生/罗萨里奥中央）',
-    libBad.length === 0,
-    libBad.length ? libBad.slice(0, 3).map((p) => `${p.t}@${p.tz}`).join(' / ') : '三支阿根廷队都译对了')
+  // 🔴 2026-12-10 删掉了一条「解放者杯小 id 没被 NBA 队名污染」的断言：
+  //    它靠 5/8/17 三支阿根廷队当样本，而解放者杯已从赛事清单剔除 ⇒ 样本没了，断言必然空转。
+  //    留着就是全绿空壳（红线）；上面那条「中文队名必须含汉字」仍在，仍能挡住回填英文与被别的词典污染。
   // 🔴 中文名必须含汉字。Wikidata 带 languagefallback 时缺中文标签会**回填英文**，
   //    直接采信就会往字典里写进 'Danijel Šturm' 这种"中文名"（生成器已改为以 zhwiki 标题为准）
   const badZh = scFlat.filter((p) => p.z && !/[\u3400-\u9fff]/.test(p.z))
@@ -2233,14 +2231,16 @@ async function run() {
   // 赛事从「抓详情」名单里去掉后，云端老行必须被清掉 —— 详情桶是打进包的，占体积
   // ⚠️ 2026-10-07 反转：国际友谊赛 / 中北美国家联赛**重新加回**详情（走 SLIM_DETAIL 精简模式），
   //    所以这条守卫不再断言 friendly 为 false。真正该守住的是「仍然不抓」的那些。
+  // 🔴 2026-12-10：cnl 已随赛事一并剔除，这里改成断言它**不再是**详情赛事（反向守卫：
+  //    防止有人重新加回赛事却忘了配 SLUG，或者反过来只加回 SLUG 不加回赛事）。
   check('详情：抓/不抓详情的赛事判定正确',
     md.detailCapable('uecl') === true && md.detailCapable('chn') === true
-    && md.detailCapable('friendly') === true && md.detailCapable('cnl') === true
+    && md.detailCapable('friendly') === true && md.detailCapable('cnl') === false
     && md.detailCapable('worlds') === true && md.detailCapable('cba') === false)
   // 精简模式：只留事件 + 统计。全量加会把包体积顶到 99.9%（+328KB），精简是 156KB。
   const mdSrc2 = fs.readFileSync(path.join(ROOT, 'tools/match-detail.js'), 'utf8')
-  check('详情：国际友谊赛 / 中北美走精简模式（只存事件+统计，跳过首发/交锋/近况）',
-    /const SLIM_DETAIL = \{ friendly: true, cnl: true \}/.test(mdSrc2)
+  check('详情：国际友谊赛走精简模式（只存事件+统计，跳过首发/交锋/近况）',
+    /const SLIM_DETAIL = \{ friendly: true \}/.test(mdSrc2)
     && /h2h: slim \? null : h2h/.test(mdSrc2)
     && /lineups: slim \? null : pickLineups/.test(mdSrc2)
     && /form: slim \? \{ home: \[\], away: \[\] \} :/.test(mdSrc2)

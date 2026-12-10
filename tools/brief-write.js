@@ -41,7 +41,6 @@ const COMP_ZH = {
   ucl: '欧冠', epl: '英超', liga: '西甲', seriea: '意甲', bundesliga: '德甲', ligue1: '法甲',
   uel: '欧联', uecl: '欧协联', nations: '欧国联', chn: '中国之队',
   csl: '中超', acl: '亚冠精英', asiacup: '亚洲杯',
-  acl2: '亚冠二级', wucl: '女足欧冠', mls: '美职联', lib: '解放者杯', cnl: '北美国联',
   u17: 'U17世界杯', u17w: 'U17女足世界杯', friendly: '国际友谊赛',
   // 篮球
   nba: 'NBA', cba: 'CBA',

@@ -126,8 +126,8 @@ function seriesCards(matches) {
 }
 function standingsTab(table,matches,cat,comp) {
   if(!table || !(table.groups || []).some(g=>(g.rows || []).length))return null
-  const league=['ucl','uel','uecl','wucl','acl'].includes(comp)
-  const grouped=table.groups.length>1 && !['nba','mls'].includes(comp)
+  const league=['ucl','uel','uecl','acl'].includes(comp)
+  const grouped=table.groups.length>1 && !['nba'].includes(comp)
   if(!league&&!grouped&&!/小组|循环|round.?robin/i.test(table.season || ''))return null
   return {key:'groups',label:league?'联赛阶段':'小组赛',kind:'groups',season:table.season || '',
     note:'排名与出线分区沿用官方积分榜；分区表示资格位置，不代表已锁定晋级。',

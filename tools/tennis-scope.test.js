@@ -20,6 +20,24 @@ test('scope rejects both tours 250, accepts 500/1000 and unrelated sports, and r
   assert.equal(scope.allows({...low,comp:'nba',level:250}),true)
   assert.equal(scope.allows({...low,date:'2027-10-19'}, {wta:{tournaments:[{name:'Kinoshita Group Japan Open',tour:'wta',level:'WTA 500',start:'2027-10-16',end:'2027-10-25'}]}}),true)
 })
+test('低级别赛事（ITF / WTA 125 / ATP Challenger）按等级与名称双重排除',()=>{
+  for(const level of ['ITF','WTA 125','ATP 125','ATP Challenger','itf','wta 125k']){
+    assert.equal(scope.excluded(level),true,`等级应排除：${level}`)
+    assert.equal(scope.allows({...low,eventLevel:level}),false,`等级应排除：${level}`)
+  }
+  for(const level of ['ATP 500','WTA 1000','Grand Slam','Finals','ATP DCR','',undefined]){
+    assert.equal(scope.excluded(level),false,`等级不该排除：${String(level)}`)
+  }
+  // 等级缺失时按名称兜底（上游常给空等级，日历里也查不到）
+  assert.equal(scope.eventAllowed({name:'Suzhou 125',date:'2026-10-19'},'wta'),false)
+  assert.equal(scope.eventAllowed({name:'Challenger Cherbourg',date:'2026-10-19'},'atp'),false)
+  // 日历把等级标成 ITF 的分站（名字里没有 ITF 字样）也必须挡住
+  assert.equal(scope.allows({...low,stage:'Burgas · Round 1'},
+    {wta:{tournaments:[{name:'Burgas',tour:'wta',level:'ITF',start:'2026-10-16',end:'2026-10-25'}]}}),false)
+  assert.equal(scope.allows({...low,stage:'Ningbo · Round 1'},calendar),true)
+  // 别的运动不受影响
+  assert.equal(scope.allows({...low,comp:'nba',stage:'Suzhou 125'}),true)
+})
 test('legacy snapshots and archive merges cannot reintroduce removed tournaments',()=>{
   const old={snapshot:require('../utils/snapshot').encodeSnapshot([low,high])}
   assert.deepEqual(archive.archiveRows(old).map(m=>m.id),[high.id])

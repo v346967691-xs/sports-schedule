@@ -38,6 +38,17 @@ test('低级别赛事（ITF / WTA 125 / ATP Challenger）按等级与名称双�
   // 别的运动不受影响
   assert.equal(scope.allows({...low,comp:'nba',stage:'Suzhou 125'}),true)
 })
+test('Next Gen / Laver Cup / Hopman 这类非巡回赛赛事也排除（它们带空等级，绕过「只拉 500 以上」）',()=>{
+  // 空等级 + 名字里没有 250/125/ITF/Challenger ⇒ 旧规则会放行，这是真实的漏口
+  assert.equal(scope.allows({...low,stage:'Next Gen ATP Finals',level:''}),false)
+  assert.equal(scope.allows({...low,comp:'atp',stage:'Next Gen ATP Finals · 半决赛'}),false)
+  assert.equal(scope.eventAllowed({name:'Next Gen ATP Finals',date:'2026-12-09'},'atp'),false)
+  assert.equal(scope.eventAllowed({name:'Laver Cup',date:'2026-09-19'},'atp'),false)
+  assert.equal(scope.eventAllowed({name:'Hopman Cup',date:'2026-07-19'},'wta'),false)
+  // 正规 500+ 与年终总决赛不受影响
+  assert.equal(scope.eventAllowed({name:'Nitto ATP Finals',date:'2026-11-15'},'atp'),true)
+  assert.equal(scope.eventAllowed({name:'Rolex Shanghai Masters',date:'2026-10-07'},'atp'),true)
+})
 test('legacy snapshots and archive merges cannot reintroduce removed tournaments',()=>{
   const old={snapshot:require('../utils/snapshot').encodeSnapshot([low,high])}
   assert.deepEqual(archive.archiveRows(old).map(m=>m.id),[high.id])

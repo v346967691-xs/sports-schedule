@@ -3953,6 +3953,12 @@ async function run() {
   check('工作流：作业总超时留足盯场时长（≥ 盯场分钟数 + 10）',
     liveWatchMinutes > 0 && syncTimeoutMinutes >= liveWatchMinutes + 10,
     `timeout-minutes=${syncTimeoutMinutes} / --minutes=${liveWatchMinutes}`)
+  const splitWorkflow = ymlSrc.includes('LIVE_SPLIT_ENABLED:')
+  check('工作流：分段班保留半小时超时及独立的最终心跳校验',
+    splitWorkflow && syncTimeoutMinutes >= 30
+      && /id: livewatch[\s\S]+?id: livehealth\s+if: always\(\)[^\n]*\s+run: [^\n]*node tools\/check-cloud\.js --live/.test(ymlSrc)
+      && ymlSrc.includes('LIVE_SHIFT_START_MS=') && ymlSrc.includes('vars.LIVE_SPLIT_ENABLED'),
+    '等待至半班后恢复完整采集，失败也要校验')
   check('工作流：日报不再每 15 分钟重写同样那几行（跟大快照走）',
     ymlSrc.indexOf("steps.sync.outputs.pushed == 'true'") !== -1)
   // 🔴 只挂 pushed 会让日报跟着 90 分钟节流闸漂移：早报可能 07:45 才出、晚报 22:45，
@@ -3991,8 +3997,8 @@ async function run() {
     /sig === lastSig/.test(lwSrc) && /JSON\.stringify\(\[contentRows,/.test(lwSrc))
   const hbRounds = Number((lwSrc.match(/const HEARTBEAT_ROUNDS = (\d+)/) || [])[1])
   check('实时比分：心跳上限存在且不超过 10 轮（别让客户端分不清「没变」和「挂了」）',
-    Number.isFinite(hbRounds) && hbRounds >= 1 && hbRounds <= 10, `${hbRounds} 轮 ≈ ${hbRounds} 分钟`)
-  // 🔴 2026-12-03 拆档：本步只在「写入失败 / 全部源同时失败」时报红。
+    Number.isFinite(hbRounds) && hbRounds >= 1 && hbRounds <= 10, `${hbRounds} 轮，段内约 ${hbRounds * liveEverySeconds} 秒`)
+  // 🔴 2026-12-03 拆档：写入失败、全部源同时失败或通知全部失败时报红。
   //    旧写法「任一源失败 → exit 2」在 40 班里误报 5 次（抽样 4/5 假警），
   //    而下游 check-cloud --live 才是数据健康权威判据。这条守住不许改回去。
   check('实时比分：个别源抖动只降级告警，不让整个盯场步骤报红',

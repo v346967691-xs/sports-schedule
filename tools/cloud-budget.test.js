@@ -136,3 +136,32 @@ test('simultaneous page authentication merges one favorite read; later logout st
   assert.equal(fixture.app.globalData.authState,'signed-out')
   assert.equal(fixture.app.globalData.favIds.length,0)
 })
+
+test('rolling budget uses the latest complete 72 hours and excludes partial and duplicate windows', () => {
+  const endId = Date.parse('2026-10-25T00:00:00+08:00') / 300000
+  const ids = Array.from({length:93}, (_,i) => endId - 288 + i)
+  const input = { ...cycle, reserve: 1500, windowIds: [...ids, ids[0], endId, endId - 289],
+    samples: [{at: cycle.start, used: 5000}, {at: '2026-10-22T00:00:00+08:00', used: 28700},
+      {at: '2026-10-25T00:00:00+08:00', used: 33500}] }
+  const { review } = forecast(input)
+  assert.equal(review.safeDaily, 15000 / 11)
+  assert.equal(review.pointsPerDay, 1600)
+  assert.equal(review.status, 'projected-over-quota')
+  assert.equal(review.observedWindows24h, 93)
+  assert.equal(review.windowWarning, true)
+  input.samples[1].used = 29300
+  assert.equal(forecast(input).review.status, 'reserve-at-risk')
+  input.samples[1].used = 29600
+  assert.equal(forecast(input).review.status, 'within-target')
+  input.samples = [{at: '2026-10-24T00:00:00+08:00', used: 32600}, input.samples[2]]
+  assert.equal(forecast(input).review.status, 'need-72h')
+  assert.equal(forecast({...input, windowIds: ids.slice(1)}).review.windowWarning, false)
+  assert.throws(() => forecast({...input, reserve: -1}))
+  assert.throws(() => forecast({...input, windowIds: ['invalid']}))
+})
+
+test('public usage IDs are numeric, ordered and deduplicated across scripts', () => {
+  const result = summarize([{ databaseRequestWindows: [202, 199, 'bad'] }, { databaseRequestWindows: [199, 203] }])
+  assert.deepEqual(result.windowIds, [199, 202, 203])
+  assert.equal(result.observedFiveMinuteWindows, 3)
+})

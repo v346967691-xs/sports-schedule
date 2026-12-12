@@ -4,19 +4,25 @@ const path = require('node:path')
 function summarize(records) {
   const operations = {}, windows = new Set()
   for (const record of records) {
-    for (const window of record.databaseRequestWindows || []) windows.add(window)
+    for (const window of record.databaseRequestWindows || []) {
+      if (Number.isSafeInteger(window) && window >= 0) windows.add(window)
+    }
     for (const [name, row] of Object.entries(record.operations || {})) {
       const target = operations[name] ||= { calls: 0, failures: 0, requestBodyBytes: 0, responseBodyBytes: 0, unreadResponses: 0, durationMs: 0 }
       for (const key of Object.keys(target)) target[key] += row[key] || 0
     }
   }
-  return { processes: records.length, observedFiveMinuteWindows: windows.size, operations }
+  return { processes: records.length, observedFiveMinuteWindows: windows.size, windowIds: [...windows].sort((a,b) => a-b), operations }
 }
 if (require.main === module) {
   const dir = process.env.CLOUD_USAGE_DIR
   const records = dir && fs.existsSync(dir) ? fs.readdirSync(dir).filter(f => f.endsWith('.json')).map(f => JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8'))) : []
   const result = summarize(records)
   console.log(JSON.stringify(result, null, 2))
+  // Public annotation contains only numeric time buckets, never request details.
+  if (process.env.GITHUB_ACTIONS === 'true') {
+    console.log(`::notice title=cloud-usage::observedFiveMinuteWindows=${result.observedFiveMinuteWindows} windowIds=${JSON.stringify(result.windowIds)}`)
+  }
   const lines = ['## 云请求诊断（不是计费账单）', '', `记录 ${result.processes} 个进程，数据库请求涉及 ${result.observedFiveMinuteWindows} 个不同的 5 分钟窗口。`, '',
     '| 操作 | 请求数 | 失败数 | 请求正文 bytes | 已读取响应 bytes | 未读取响应数 | HTTP 耗时 ms |', '|---|---:|---:|---:|---:|---:|---:|']
   for (const [name, row] of Object.entries(result.operations)) lines.push(`| ${name} | ${row.calls} | ${row.failures} | ${row.requestBodyBytes} | ${row.responseBodyBytes} | ${row.unreadResponses} | ${row.durationMs} |`)

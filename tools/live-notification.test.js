@@ -143,3 +143,109 @@ test('near-start protection covers the pre-60 reminder before the next trigger, 
   assert.equal(nearStart(at(76),now),false)
   assert.equal(nearStart(at(-31),now),false)
 })
+
+// Run the real collector and writer against a virtual clock. Record every cloud operation,
+// including the conditional readback, so a hidden heartbeat during sleep fails the test.
+async function splitLoop(options = {}) {
+  const filename = path.join(__dirname, 'live-watch.js')
+  const actual = createRequire(filename)
+  const slot = Date.parse('2026-12-12T01:30:00Z')
+  let time = slot + (options.offset ?? 90000), stored
+  const scans = [], events = [], writes = []
+  class Clock extends Date {
+    constructor(...args) { super(...(args.length ? args : [time])) }
+    static now() { return time }
+  }
+  function record(op) { events.push({ op, round: scans.length, at: time - slot }) }
+  const query = {
+    select() { return this }, eq() { return this },
+    async maybeSingle() {
+      record('read')
+      if (!scans.length) return { data: null }
+      if (options.readError) throw Error('offline')
+      time += options.readDelay || 0
+      return { data: { generated_at: options.stale ? new Date(slot).toISOString() : stored.generated_at } }
+    },
+    async upsert(row) {
+      record('write')
+      if (options.failWrite === scans.length) return { error: { message: 'offline' } }
+      stored = JSON.parse(JSON.stringify(row))
+      writes.push(stored)
+      return {}
+    },
+  }
+  const cloud = { database: { from: () => query } }
+  const box = {
+    module: { exports: {} }, Date: Clock, __dirname, __filename: filename,
+    process: { argv: ['node', filename, '--minutes=5', '--every=30', '--notify'],
+      env: { LIVE_SPLIT_ENABLED: 'true', LIVE_SHIFT_START_MS: String(slot + 40000), ...options.env } },
+    console: { log() {}, warn() {}, error() {} },
+    setTimeout(fn, ms) { time += ms; fn() }, clearTimeout,
+    require(name) {
+      if (name === '@tencent-ai/workbuddy-cloud-sdk') return { createWorkBuddyCloud: () => cloud }
+      if (name === './match-notification-push') return { main: async () => {
+        record('notify')
+        return { failed: options.failNotify === scans.length ? 1 : 0, sent: 0 }
+      } }
+      return actual(name)
+    },
+    async scanStub(comps, all, health, keys) {
+      scans.push({ at: time - slot, full: comps === all })
+      time += scans.length > 4 ? options.lateCost || 2000 : 2000
+      for (const key of keys) health[key] = { ok: !(options.badSource && key === 'kpl'), checkedAt: new Clock().toISOString() }
+      const idle = options.idle || scans.length > (options.finishAfter ?? Infinity)
+      const rows = idle || options.nearOnly ? [] : [{ id: 'ucl-1', st: 'live', hs: scans.length === options.failWrite ? 1 : 0, as: 0 }]
+      return { rows, liveComps: idle ? [] : ['ucl'] }
+    },
+  }
+  vm.createContext(box)
+  vm.runInContext(fs.readFileSync(filename, 'utf8'), box, { filename })
+  vm.runInContext(`
+    scan = comps => scanStub(comps, TARGETS, sourceHealth, expectedSources())
+    scanCba = async () => ({ rows: [], near: false })
+    scanKpl = scanLol = scanTennis = async () => []
+  `, box)
+  await box.module.exports.main()
+  return { scans, events, writes, exit: box.process.exitCode }
+}
+
+test('split keeps ten polls in two nonadjacent windows and republishes unchanged scores before delivery', async () => {
+  const { scans, events, writes, exit } = await splitLoop()
+  assert.equal(exit, undefined)
+  assert.deepEqual(scans.map(s => s.at), [90000, 120000, 150000, 180000, 930000, 960000, 990000, 1020000, 1050000, 1080000])
+  assert.deepEqual(scans.flatMap((s,i) => s.full ? [i+1] : []), [1, 5, 10])
+  assert.deepEqual([...new Set(events.map(e => Math.floor(e.at / 300000)))], [0, 3])
+  assert.deepEqual(events.filter(e => e.round === 5).map(e => e.op), ['write', 'notify'])
+  assert.equal(events.filter(e => e.op === 'notify').length, 10)
+  assert.equal(writes.length, 3)
+  assert.equal(writes[1].generated_at, '2026-12-12T01:45:32.000Z')
+  assert.ok(Object.values(writes[1].data.sources).every(s => s.checkedAt === writes[1].generated_at))
+})
+
+test('split never extends idle, near-only, slow, failed or disabled shifts', async () => {
+  for (const options of [
+    { idle: true }, { nearOnly: true }, { offset: 149000 }, { offset: 330000 },
+    { env: { LIVE_SHIFT_START_MS: '' } }, { env: { LIVE_SPLIT_ENABLED: 'false' } },
+    { badSource: true }, { stale: true }, { readError: true }, { readDelay: 59000 },
+    { failWrite: 4 }, { failNotify: 2 },
+  ]) {
+    const { scans, events, exit } = await splitLoop(options)
+    assert.equal(scans.length, options.idle ? 3 : options.readDelay ? 9 : 10, JSON.stringify(options))
+    assert.ok(scans.at(-1).at < 930000, JSON.stringify(options))
+    assert.equal(exit, options.failNotify ? 2 : undefined)
+    if (options.failWrite) assert.deepEqual(events.filter(e => e.round === 4).map(e => e.op), ['write'])
+  }
+})
+
+test('after the pause a failed write retries before notification, all-failed delivery stays red', async () => {
+  const { events, exit } = await splitLoop({ failWrite: 5, failNotify: 6 })
+  assert.deepEqual(events.filter(e => e.round === 5).map(e => e.op), ['write'])
+  assert.deepEqual(events.filter(e => e.round === 6).map(e => e.op), ['write', 'notify'])
+  assert.equal(exit, 2)
+})
+
+test('a finished match allows second-segment early exit and slow scans do not start another late round', async () => {
+  assert.equal((await splitLoop({ finishAfter: 4 })).scans.length, 7)
+  const { scans } = await splitLoop({ lateCost: 70000 })
+  assert.deepEqual(scans.slice(4).map(s => s.at), [930000, 1000000, 1070000])
+})

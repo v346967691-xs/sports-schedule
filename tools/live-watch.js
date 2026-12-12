@@ -1,11 +1,8 @@
 const matchStatus = require('../utils/match-status')
 /**
  * 比分增量采集：生产工作流每30分钟触发，每班 --minutes=5 --every=30。
- * 班内最多采集5分钟，约每30秒检查一次；批次之间展示最近已知比分。
- * 计费只认「5分钟活跃窗口」，与请求条数无关：--every 免费。
- * 🔴 成本 ≈ 班次数 × 每班窗口数，但**每班窗口数不能按 --minutes 除 5 直接算**（12-12 实测）：
- *    班次均时长 4.8 分钟，尾部新鲜度校验与收尾仍会让部分班次跨进下一个窗口，实际 ≈1.5~2 个窗口/班。
- *    同理单班/单日额度增量不可信（面板按批结算、有小时级延迟）⇒ 判成本只看 ≥3 天窗口。
+ * 常规班可把同样的 10 轮分在两个时段。只在两段内轮询，等待期间不访问云端。
+ * 5 分钟访问窗口按绝对时间去重，服务调用另计。用至少 72 小时同档面板复核。
  * 大快照90分钟节流与本小表独立；没有活跃比赛允许提前退出。
  * --notify 仅发送仍有效的1小时提醒和赛果；--dry 不写云、不发送。
  * 手动诊断仍可使用 --once / --only，默认时长不作为生产配置来源。
@@ -28,14 +25,14 @@ const lolStatus = require('./lol-status.js').lolStatus
 const DAY = 86400000
 const DISCOVER_EVERY = 5 // 每 5 轮做一次全量发现（防止漏掉刚开赛的联赛）
 const IDLE_EXIT_ROUNDS = 3 // 连续 N 轮没有 live 比赛就退出（省 Actions 分钟数）
-// 内容一直没变时，至少每隔 N 轮还是要写一次（=60s×5≈5 分钟一次心跳）。
+// 内容一直没变时，至少每隔 N 轮还是要写一次（采集期间 30s × 5）。
 // 目的：客户端要能区分「比分确实没变」和「同步挂了」这两种情况。
 const HEARTBEAT_ROUNDS = 5
 const nearStarts = new Set()
 function nearStart(iso, now = Date.now()) {
   const start = Date.parse(iso || '')
   // Keep scheduled matches shortly after their expected start too: upstream may be late.
-  // Cover the pre-60 reminder that may become due before the next 15-minute trigger.
+  // Keep monitoring fixtures whose pre-60 reminder is close.
   return Number.isFinite(start) && start >= now - 30 * 60000 && start <= now + 75 * 60000
 }
 function trackStart(key, iso, status) {
@@ -159,11 +156,7 @@ async function scan(comps) {
   const dates = espnDates()
   const rows = []
   const found = {}
-  // ⚠️ 候选赛事要按「时间窗」判定，不能只看有没有 live：
-  //    一个赛事今天第一场还没开打时，如果因为「没有 live」就被收敛掉，
-  //    那这场开赛最多要等下一次全量发现（5 轮 = 5 分钟）才被扫到 ——
-  //    用户会看到「比赛已经开打 4 分钟了，比分还是 0-0 未开始」。
-  //    赛前75分钟保护覆盖1小时提醒及下一班15分钟间隔。
+  // 临近开赛也要持续采集，避免等下一轮全量发现。只临近、尚未开赛的班次不分段。
   //    已结束比赛仍保留比分，但不把赛后时间窗当作继续盯场的依据。
   const now = Date.now()
 
@@ -551,6 +544,32 @@ async function push(cloud, rows) {
   return true
 }
 
+const MINUTE = 60000
+const FIRST_ROUNDS = 4
+const SECOND_ROUNDS = 6
+
+// 以安装依赖前的时间锁定原班次。前序同步跨格、异常或读回旧心跳时，继续原有连续采集。
+async function planSecondSegment(cloud, watchStart, now) {
+  const start = Number(process.env.LIVE_SHIFT_START_MS)
+  const slot = Math.floor(start / (30 * MINUTE)) * 30 * MINUTE
+  const cutoff = slot + 4 * MINUTE
+  if (!Number.isFinite(start) || start > watchStart || now > cutoff) return null
+  if (!expectedSources().every(key => sourceHealth[key]?.ok && Date.parse(sourceHealth[key].checkedAt) >= watchStart)) return null
+  try {
+    const { data, error } = await cloud.database.from('live_scores').select('generated_at').eq('id', 'latest').maybeSingle()
+    const written = Date.parse(data?.generated_at)
+    const checked = Date.now()
+    if (!error && written >= watchStart && written <= checked && checked <= cutoff) {
+      // 每段占用一个诊断格，第二段保留最后一分钟给慢请求、独立校验和活动记录。
+      return { resume: slot + 15 * MINUTE + 30000, stop: slot + 19 * MINUTE }
+    }
+  } catch {
+    // 回读仅决定是否分段。最终新鲜度仍由独立 check-cloud --live 判断。
+  }
+  console.warn('[live-watch] 首段心跳未确认或余量不足，继续连续采集')
+  return null
+}
+
 async function main() {
   const cloud = createWorkBuddyCloud({
     endpoint: publicConfig.endpoint,
@@ -572,9 +591,14 @@ async function main() {
   }
   // Also retain observed finals when their first publication fails, so the next round retries them.
   let previousFinalData = previousLiveData
-  console.log(`[live-watch] 候选赛事 ${TARGETS.length} 个，间隔 ${everySec}s${once ? '（单次）' : `，最长 ${minutes} 分钟`}`)
+  const allowSplit = process.env.LIVE_SPLIT_ENABLED === 'true' && minutes === 5 && everySec === 30
+    && !once && !onlyArg && !dry && notify && !tennisInsightsOn
+  const mode = allowSplit ? '，第 4 轮评估分段' : once ? '（单次）' : `，最长 ${minutes} 分钟`
+  console.log(`[live-watch] 候选赛事 ${TARGETS.length} 个，间隔 ${everySec}s${mode}`)
 
-  const deadline = Date.now() + minutes * 60 * 1000
+  const watchStart = Date.now()
+  const deadline = watchStart + minutes * MINUTE
+  let second = null
   let round = 0
   let idle = 0
   let comps = TARGETS
@@ -593,7 +617,8 @@ async function main() {
   while (true) {
     round += 1
     // 每 DISCOVER_EVERY 轮全量发现一次，防止漏掉「刚开赛、上一轮还是 upcoming」的联赛
-    const useAll = round === 1 || round % DISCOVER_EVERY === 1
+    const segmentRound = second ? round - FIRST_ROUNDS : round
+    const useAll = (segmentRound - 1) % DISCOVER_EVERY === 0
     const t0 = Date.now()
     nearStarts.clear()
     const { rows, liveComps } = await scan(useAll ? TARGETS : comps)
@@ -664,12 +689,12 @@ async function main() {
       //    原本每一轮都无条件 upsert 一次，但**绝大多数轮次比分根本没变** ——
       //    那些写入既没有信息量，又实打实消耗云端资源点（若按请求数计费，这条路
       //    原本独占全部写入请求的 73%）。
-      //    规则：内容变了立刻写（60 秒粒度、新鲜度零损失）；一直没变则每
+      //    规则：内容变了立刻写；一直没变则每
       //    HEARTBEAT_ROUNDS 轮补一次，让客户端知道这条管道还活着，而不是同步挂了。
       // Observation times are freshness evidence, not score changes; retain heartbeat deduplication.
       const contentRows = rows.map(({ at, ...row }) => row)
       const sig = JSON.stringify([contentRows, Object.keys(sourceHealth).sort().map(k => [k, sourceHealth[k].ok])])
-      if (sig === lastSig && roundsSinceWrite < HEARTBEAT_ROUNDS) {
+      if (!writeFailed && sig === lastSig && roundsSinceWrite < HEARTBEAT_ROUNDS) {
         idleWritesSkipped += 1
       } else {
         if (await push(cloud, rows)) {
@@ -724,11 +749,27 @@ async function main() {
       console.log(`[live-watch] 连续 ${idle} 轮没有进行中的比赛，提前退出`)
       break
     }
-    if (Date.now() + everySec * 1000 > deadline) {
+    if (allowSplit && round === FIRST_ROUNDS && live > 0 && !writeFailed && !notifyStats.failed) {
+      second = await planSecondSegment(cloud, watchStart, Date.now())
+      if (second) {
+        console.log(`[live-watch] 首段已确认，暂停云访问，第二段计划 ${new Date(second.resume).toISOString()}`)
+        await new Promise(resolve => setTimeout(resolve, Math.max(0, second.resume - Date.now())))
+        // 恢复时重新发现全部来源，即使比分未变也先写新心跳，再领取通知。
+        lastSig = null
+        console.log('[live-watch] 第二段开始，恢复全量采集')
+        continue
+      }
+    }
+    if (second) {
+      if (segmentRound >= SECOND_ROUNDS || Date.now() + everySec * 1000 > second.stop) {
+        console.log(`[live-watch] 第二段结束，共 ${segmentRound} 轮`)
+        break
+      }
+    } else if (Date.now() + everySec * 1000 > deadline) {
       console.log(`[live-watch] 到达 ${minutes} 分钟上限，退出（本轮共推 ${total} 场）`)
       break
     }
-    // 周期从本轮开始计时；抓取耗时不再叠加到 60 秒等待上。
+    // 周期从本轮开始计时；扣除本轮抓取耗时。
     await new Promise((r) => setTimeout(r, Math.max(0, everySec * 1000 - (Date.now() - t0))))
   }
   console.log(
@@ -755,7 +796,7 @@ async function main() {
  * 分档口径：
  *   0 = 正常。允许**部分**源失败、部分通知失败，都降级为 `::warning::` 写明数量与键名。
  *   2 = 本班核心产出丢失：云端写入失败（比分没落库），或**所有**上游源同时失败
- *       （那是上游整体不可用，不是抖动）。
+ *       或本班通知全部发送失败。
  *   3 = 云环境被隔离，由 cloud-outage 的抛错路径决定，不经过这里。
  *
  * 为什么「所有源都失败才算红」：45+ 个源里偶尔一两个 429 / 超时是常态；

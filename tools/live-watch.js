@@ -1,7 +1,7 @@
 const matchStatus = require('../utils/match-status')
 /**
  * 比分增量采集：生产工作流每30分钟触发，每班 --minutes=5 --every=30。
- * 常规班可把同样的 10 轮分在两个时段。只在两段内轮询，等待期间不访问云端。
+ * 健康在赛班按 4+6+6 轮采集，晚启动先完成连续采集再补剩余时段。等待期间不访问云端。
  * 5 分钟访问窗口按绝对时间去重，服务调用另计。用至少 72 小时同档面板复核。
  * 大快照90分钟节流与本小表独立；没有活跃比赛允许提前退出。
  * --notify 仅发送仍有效的1小时提醒和赛果；--dry 不写云、不发送。
@@ -546,28 +546,21 @@ async function push(cloud, rows) {
 
 const MINUTE = 60000
 const FIRST_ROUNDS = 4
-const SECOND_ROUNDS = 6
+const FOLLOWUP_ROUNDS = 6
 
-// 以安装依赖前的时间锁定原班次。前序同步跨格、异常或读回旧心跳时，继续原有连续采集。
-async function planSecondSegment(cloud, watchStart, now) {
-  const start = Number(process.env.LIVE_SHIFT_START_MS)
-  const slot = Math.floor(start / (30 * MINUTE)) * 30 * MINUTE
-  const cutoff = slot + 4 * MINUTE
-  if (!Number.isFinite(start) || start > watchStart || now > cutoff) return null
-  if (!expectedSources().every(key => sourceHealth[key]?.ok && Date.parse(sourceHealth[key].checkedAt) >= watchStart)) return null
+// 每次暂停前确认本段心跳。不能用上一段的成功记录替代本段。
+async function confirmSegment(cloud, since, cutoff) {
+  if (Date.now() > cutoff) return false
   try {
     const { data, error } = await cloud.database.from('live_scores').select('generated_at').eq('id', 'latest').maybeSingle()
     const written = Date.parse(data?.generated_at)
     const checked = Date.now()
-    if (!error && written >= watchStart && written <= checked && checked <= cutoff) {
-      // 每段占用一个诊断格，第二段保留最后一分钟给慢请求、独立校验和活动记录。
-      return { resume: slot + 15 * MINUTE + 30000, stop: slot + 19 * MINUTE }
-    }
+    if (!error && written >= since && written <= checked && checked <= cutoff) return true
   } catch {
     // 回读仅决定是否分段。最终新鲜度仍由独立 check-cloud --live 判断。
   }
-  console.warn('[live-watch] 首段心跳未确认或余量不足，继续连续采集')
-  return null
+  console.warn('[live-watch] 本段心跳未确认或余量不足，不再分段')
+  return false
 }
 
 async function main() {
@@ -598,7 +591,14 @@ async function main() {
 
   const watchStart = Date.now()
   const deadline = watchStart + minutes * MINUTE
-  let second = null
+  // 用安装依赖前的时间锁定班次，绝不滚入下一班。
+  const start = Number(process.env.LIVE_SHIFT_START_MS)
+  const slot = Math.floor(start / (30 * MINUTE)) * 30 * MINUTE
+  const canPlan = allowSplit && start > 0 && start <= watchStart && watchStart < slot + 20 * MINUTE
+  let segment = 1
+  let segmentStart = watchStart
+  let segmentRound = 0
+  let late = false
   let round = 0
   let idle = 0
   let comps = TARGETS
@@ -617,7 +617,7 @@ async function main() {
   while (true) {
     round += 1
     // 每 DISCOVER_EVERY 轮全量发现一次，防止漏掉「刚开赛、上一轮还是 upcoming」的联赛
-    const segmentRound = second ? round - FIRST_ROUNDS : round
+    segmentRound += 1
     const useAll = (segmentRound - 1) % DISCOVER_EVERY === 0
     const t0 = Date.now()
     nearStarts.clear()
@@ -749,24 +749,37 @@ async function main() {
       console.log(`[live-watch] 连续 ${idle} 轮没有进行中的比赛，提前退出`)
       break
     }
-    if (allowSplit && round === FIRST_ROUNDS && live > 0 && !writeFailed && !notifyStats.failed) {
-      second = await planSecondSegment(cloud, watchStart, Date.now())
-      if (second) {
-        console.log(`[live-watch] 首段已确认，暂停云访问，第二段计划 ${new Date(second.resume).toISOString()}`)
-        await new Promise(resolve => setTimeout(resolve, Math.max(0, second.resume - Date.now())))
-        // 恢复时重新发现全部来源，即使比分未变也先写新心跳，再领取通知。
-        lastSig = null
-        console.log('[live-watch] 第二段开始，恢复全量采集')
-        continue
+    const now = Date.now()
+    const stop = segment === 1 ? deadline : slot + (segment === 2 ? 14 : 24) * MINUTE
+    const done = now + everySec * 1000 > stop || (segment > 1 && segmentRound >= FOLLOWUP_ROUNDS)
+    const firstCheck = round === FIRST_ROUNDS
+    if (canPlan && (firstCheck || (done && (late || segment === 2))) && segment < 3) {
+      const healthy = live > 0 && !writeFailed && !notifyStats.failed &&
+        expectedSources().every(key => sourceHealth[key]?.ok && Date.parse(sourceHealth[key].checkedAt) >= segmentStart)
+      // 仅时间不足允许补采。读回失败、来源不健康、无比赛均不延长首段。
+      if (firstCheck) late = healthy && now > slot + 4 * MINUTE
+      if (healthy && (!late || done)) {
+        const next = segment === 2 || now >= slot + 10 * MINUTE ? 3 : 2
+        const windowStart = slot + (next === 2 ? 10 : 20) * MINUTE
+        const cutoff = late ? windowStart - 1 : slot + (segment === 1 ? 4 : 14) * MINUTE
+        if (await confirmSegment(cloud, segmentStart, cutoff)) {
+          const resume = windowStart + 30000
+          const label = next === 2 ? '第二段' : '第三段'
+          console.log(`[live-watch] ${late ? '晚启动补采' : '分段'}，暂停云访问，${label}计划 ${new Date(resume).toISOString()}`)
+          await new Promise(resolve => setTimeout(resolve, Math.max(0, resume - Date.now())))
+          segmentStart = Date.now()
+          if (segmentStart > windowStart + 4 * MINUTE) break
+          segment = next
+          segmentRound = 0
+          late = false
+          lastSig = null
+          console.log(`[live-watch] ${label}开始，恢复全量采集`)
+          continue
+        }
       }
     }
-    if (second) {
-      if (segmentRound >= SECOND_ROUNDS || Date.now() + everySec * 1000 > second.stop) {
-        console.log(`[live-watch] 第二段结束，共 ${segmentRound} 轮`)
-        break
-      }
-    } else if (Date.now() + everySec * 1000 > deadline) {
-      console.log(`[live-watch] 到达 ${minutes} 分钟上限，退出（本轮共推 ${total} 场）`)
+    if (done || Date.now() + everySec * 1000 > stop) {
+      console.log(`[live-watch] 第 ${segment} 段结束，共 ${segmentRound} 轮，本班累计 ${total} 场`)
       break
     }
     // 周期从本轮开始计时；扣除本轮抓取耗时。

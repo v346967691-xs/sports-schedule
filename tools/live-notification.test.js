@@ -162,7 +162,7 @@ async function splitLoop(options = {}) {
     async maybeSingle() {
       record('read')
       if (!scans.length) return { data: null }
-      if (options.readError) throw Error('offline')
+      if (options.readError || options.failReadAt === scans.length) throw Error('offline')
       time += options.readDelay || 0
       return { data: { generated_at: options.stale ? new Date(slot).toISOString() : stored.generated_at } }
     },
@@ -209,22 +209,39 @@ async function splitLoop(options = {}) {
   return { scans, events, writes, exit: box.process.exitCode }
 }
 
-test('split keeps ten polls in two nonadjacent windows and republishes unchanged scores before delivery', async () => {
+test('healthy shifts use 4+6+6 polls, no cloud traffic in gaps, fresh writes before delivery', async () => {
   const { scans, events, writes, exit } = await splitLoop()
   assert.equal(exit, undefined)
-  assert.deepEqual(scans.map(s => s.at), [90000, 120000, 150000, 180000, 930000, 960000, 990000, 1020000, 1050000, 1080000])
-  assert.deepEqual(scans.flatMap((s,i) => s.full ? [i+1] : []), [1, 5, 10])
-  assert.deepEqual([...new Set(events.map(e => Math.floor(e.at / 300000)))], [0, 3])
-  assert.deepEqual(events.filter(e => e.round === 5).map(e => e.op), ['write', 'notify'])
-  assert.equal(events.filter(e => e.op === 'notify').length, 10)
-  assert.equal(writes.length, 3)
-  assert.equal(writes[1].generated_at, '2026-12-12T01:45:32.000Z')
+  assert.deepEqual(scans.map(s => s.at / 1000), [90,120,150,180,630,660,690,720,750,780,1230,1260,1290,1320,1350,1380])
+  assert.deepEqual(scans.flatMap((s,i) => s.full ? [i+1] : []), [1,5,10,11,16])
+  assert.deepEqual([...new Set(events.map(e => Math.floor(e.at / 300000)))], [0,2,4])
+  for (const round of [5,11]) assert.deepEqual(events.filter(e => e.round === round).map(e => e.op), ['write', 'notify'])
+  assert.equal(events.filter(e => e.op === 'notify').length, 16)
+  assert.equal(writes.length, 5)
+  assert.equal(writes[1].generated_at, '2026-12-12T01:40:32.000Z')
+  assert.equal(writes[3].generated_at, '2026-12-12T01:50:32.000Z')
   assert.ok(Object.values(writes[1].data.sources).every(s => s.checkedAt === writes[1].generated_at))
 })
 
-test('split never extends idle, near-only, slow, failed or disabled shifts', async () => {
+test('late healthy shifts finish continuous polling and only recover future windows', async () => {
+  for (const [offset, starts] of [[149000,[630000,1230000]], [330000,[1230000]], [930000,[]]]) {
+    const { scans } = await splitLoop({ offset })
+    assert.deepEqual(scans.slice(0,10).map(s => s.at), Array.from({length:10}, (_,i) => offset + i*30000))
+    assert.equal(scans.length, 10 + starts.length * 6)
+    starts.forEach((at,i) => assert.deepEqual(scans[10+i*6], { at, full:true }))
+  }
+})
+
+test('second segment needs live games, healthy delivery and its own confirmed heartbeat', async () => {
+  for (const options of [{failReadAt:10}, {failWrite:10}, {failNotify:9}, {finishAfter:9}]) {
+    assert.equal((await splitLoop(options)).scans.length, 10)
+  }
+})
+
+test('split never extends idle, near-only, failed or disabled shifts', async () => {
   for (const options of [
-    { idle: true }, { nearOnly: true }, { offset: 149000 }, { offset: 330000 },
+    { idle: true }, { nearOnly: true }, { offset:149000, stale:true }, { offset:330000, badSource:true },
+    { offset:149000, finishAfter:9 }, { offset:149000, failNotify:8 }, { offset:149000, failWrite:10 },
     { env: { LIVE_SHIFT_START_MS: '' } }, { env: { LIVE_SPLIT_ENABLED: 'false' } },
     { badSource: true }, { stale: true }, { readError: true }, { readDelay: 59000 },
     { failWrite: 4 }, { failNotify: 2 },
@@ -232,8 +249,8 @@ test('split never extends idle, near-only, slow, failed or disabled shifts', asy
     const { scans, events, exit } = await splitLoop(options)
     assert.equal(scans.length, options.idle ? 3 : options.readDelay ? 9 : 10, JSON.stringify(options))
     assert.ok(scans.at(-1).at < 930000, JSON.stringify(options))
-    assert.equal(exit, options.failNotify ? 2 : undefined)
-    if (options.failWrite) assert.deepEqual(events.filter(e => e.round === 4).map(e => e.op), ['write'])
+    assert.equal(exit, options.failNotify || options.failWrite === 10 ? 2 : undefined)
+    if (options.failWrite) assert.deepEqual(events.filter(e => e.round === options.failWrite).map(e => e.op), ['write'])
   }
 })
 
@@ -247,5 +264,5 @@ test('after the pause a failed write retries before notification, all-failed del
 test('a finished match allows second-segment early exit and slow scans do not start another late round', async () => {
   assert.equal((await splitLoop({ finishAfter: 4 })).scans.length, 7)
   const { scans } = await splitLoop({ lateCost: 70000 })
-  assert.deepEqual(scans.slice(4).map(s => s.at), [930000, 1000000, 1070000])
+  assert.deepEqual(scans.slice(4).map(s => s.at), [630000,700000,770000,1230000,1300000,1370000])
 })

@@ -1,0 +1,116 @@
+<canvas id="prediction-canvas" type="2d" class="offscreen"></canvas>
+<view class="np">
+  <block wx:if="{{!history}}">
+    <view class="tabs flex">
+      <view class="{{mode==='day'?'active':''}}" data-mode="day" bindtap="switchMode">比赛日预测</view>
+      <view class="{{mode==='team'?'active':''}}" data-mode="team" bindtap="switchMode">球队预测</view>
+    </view>
+    <view class="body">
+      <block wx:if="{{mode==='team'}}">
+        <view class="banner" style="background:linear-gradient(115deg,{{team.color || '#183776'}},#14235c)">
+          <image class="arena" src="/images/share-match-basketball.jpg" mode="aspectFill"/>
+          <picker range="{{teamNames}}" value="{{teamIndex}}" bindchange="switchTeam">
+            <view class="between relative">
+              <view class="flex">
+                <view class="badge lg" style="background:{{team.color}}">{{team.abbr || teamNames[teamIndex]}}</view>
+                <view><view class="name">{{teamName}}</view><view class="hint">{{summary}}</view></view>
+              </view>
+              <view class="hint">换队  〉</view>
+            </view>
+          </picker>
+          <view class="between relative estimate">
+            <view>预计战绩 <text class="number yellow">{{wins}}</text> 胜 <text class="number">{{losses}}</text> 负</view>
+            <view class="flex" wx:if="{{rows.length <= 10}}"><view wx:for="{{rows}}" wx:key="id" class="stripe {{item.choice===teamId?'gold':item.choice?'white':''}}"></view></view>
+          </view>
+        </view>
+        <view class="flex tools">
+          <view class="pill {{range===5?'sel':''}}" data-n="5" bindtap="range">未来 5 场</view>
+          <view class="pill {{range===10?'sel':''}}" data-n="10" bindtap="range">未来 10 场</view>
+          <view class="pill {{range===0?'sel':''}}" data-n="0" bindtap="range">自选</view>
+          <view class="link" bindtap="winAll" wx:if="{{rows.length}}">全部选胜</view>
+        </view>
+        <view class="sheet">
+          <view class="flex fixture" wx:for="{{rows}}" wx:key="id">
+            <view class="when">{{item.day}}<view class="hint">{{item.time}}</view></view>
+            <view class="hint loc">{{item.loc}}</view>
+            <view class="badge" style="background:{{item.opp.color}}">{{item.opp.abbr}}</view>
+            <view class="opp">{{item.opp.name}}<view class="prev" wx:if="{{item.saved}}">已存{{item.saved}}胜</view></view>
+            <view class="flex pair">
+              <view class="option {{item.choice===teamId?'sel':''}}" data-id="{{item.id}}" data-winner="{{teamId}}" bindtap="pick">胜</view>
+              <view class="option {{item.choice===item.opp.id?'loss':''}}" data-id="{{item.id}}" data-winner="{{item.opp.id}}" bindtap="pick">负</view>
+            </view>
+          </view>
+        </view>
+      </block>
+      <block wx:else>
+        <scroll-view class="days" scroll-x enable-flex scroll-into-view="d{{day}}">
+          <view class="flex">
+            <view wx:for="{{dates}}" wx:key="date" id="d{{item.date}}" data-day="{{item.date}}" bindtap="switchDay" class="date {{day===item.date?'sel':''}}">
+              {{item.week}}<view>{{item.label}}</view>
+            </view>
+          </view>
+        </scroll-view>
+        <view class="between tools" wx:if="{{rows.length}}"><view>{{dateLabel}} · {{rows.length}} 场</view><view class="link">当日已选 {{todayCount}} 场</view></view>
+        <view class="between game" wx:for="{{rows}}" wx:key="id">
+          <view class="side flex {{item.choice===item.home.id?'on':''}}" data-id="{{item.id}}" data-winner="{{item.home.id}}" bindtap="pick">
+            <view class="badge" style="background:{{item.home.color}}">{{item.home.abbr}}</view>{{item.home.name}}
+            <text class="tick" wx:if="{{item.choice===item.home.id}}">✓</text>
+          </view>
+          <view class="vs">{{item.time}}<view>VS</view></view>
+          <view class="side flex {{item.choice===item.away.id?'on':''}}" data-id="{{item.id}}" data-winner="{{item.away.id}}" bindtap="pick">
+            <view class="badge" style="background:{{item.away.color}}">{{item.away.abbr}}</view>{{item.away.name}}
+            <text class="tick" wx:if="{{item.choice===item.away.id}}">✓</text>
+          </view>
+          <view class="previous" wx:if="{{item.saved}}">已保存：{{item.saved}}胜</view>
+        </view>
+      </block>
+      <view class="note" wx:if="{{!rows.length}}">暂无可预测的比赛，请等待新赛程</view>
+      <view class="note" wx:else>{{mode==='day'?'点选胜方，可跨比赛日选择':'以'+teamNames[teamIndex]+'为准选胜负，开赛前可修改'}} · 再点取消选择</view>
+      <view class="note">预测仅存本机，生成长图时自动保存</view>
+      <view class="more" bindtap="records">我的预测 · 查看记录与复盘  ›</view>
+    </view>
+    <view class="dock between">
+      <view bindtap="records">已选 {{count}} 场<view class="hint">{{mode==='day'?'跨 '+dayCount+' 个比赛日':wins+' 胜 '+losses+' 负'}}</view></view>
+      <view class="flex">
+        <button bindtap="save" disabled="{{!count || busy}}">保存预测</button>
+        <button bindtap="save" class="primary" data-action="share" disabled="{{!count || busy}}">{{busy?'正在生成':'生成分享长图'}}</button>
+      </view>
+    </view>
+  </block>
+  <view wx:else class="body">
+    <view class="banner">
+      <view class="between metrics">
+        <view>{{stats.total + stats.pending}}<view class="hint">有效预测</view></view>
+        <view>{{stats.hits}}<view class="hint">已命中</view></view>
+        <view class="yellow">{{stats.rate}}<view class="hint">命中率</view></view>
+      </view>
+      <view class="between hint"><text>待赛果 {{stats.pending}} 场</text><text>当前连中 {{stats.streak}} · 最长连中 {{stats.best}}</text></view>
+    </view>
+    <view class="tools flex">
+      <view wx:for="{{filters}}" wx:key="*this" class="pill {{filter===index?'sel':''}}" bindtap="filter" data-index="{{index}}">{{item}}</view>
+      <view class="link" bindtap="create">去预测 ›</view>
+    </view>
+    <view class="sheet record" wx:for="{{lists}}" wx:key="key" wx:for-item="list">
+      <view bindtap="expand" data-key="{{list.key}}">
+        <view class="between"><view class="name">{{list.title}}</view><text class="link">{{list.open?'收起':'详情'}} ›</text></view>
+        <view class="hint">{{list.at}} 保存 · 待赛果 {{list.pending}} 场</view>
+        <view wx:if="{{list.total}}">已结算 {{list.total}} 场 · 命中 {{list.hits}} 场 · {{list.rate}}</view>
+      </view>
+      <block wx:if="{{list.open}}">
+        <view class="between line" wx:for="{{list.items}}" wx:key="id">
+          <view>{{item.home.name}}  {{item.score || 'vs'}}  {{item.away.name}}
+            <view class="hint">{{item.date}} {{item.time}} · 选{{item.choice}}胜</view>
+          </view>
+          <view wx:if="{{item.can}}" class="link" bindtap="edit" data-id="{{item.id}}">修改</view>
+          <view wx:else class="{{item.result}}">{{item.state}}</view>
+        </view>
+        <view class="between">
+          <button bindtap="shareRecord" disabled="{{busy}}">分享预测</button>
+          <button wx:if="{{list.total}}" class="primary" bindtap="shareRecord" data-action="recap" disabled="{{busy}}">分享复盘</button>
+        </view>
+      </block>
+    </view>
+    <view wx:if="{{!lists.length}}" class="note">暂无相关记录</view>
+    <view class="note">记录仅存本机，同场修改同步到各组，每场只统计一次。命中率只计算已结算比赛，取消的比赛作废。</view>
+  </view>
+</view>

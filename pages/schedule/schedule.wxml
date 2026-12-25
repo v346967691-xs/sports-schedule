@@ -145,6 +145,7 @@
     <view class="day-head" wx:if="{{item.type === 'head'}}">
       <text class="day-title">{{item.dayLabel}}</text>
       <text class="day-count">{{item.count}} 场</text>
+      <view class="nba-pick-link" wx:if="{{activeComp === 'nba' && mode === 'upcoming'}}" data-date="{{item.date}}" bindtap="openPicks"><text>◎</text> 预测当天  ›</view>
     </view>
 
     <view class="mc" wx:if="{{item.type === 'match'}}" data-id="{{item.match.id}}" bindtap="goDetail" hover-class="mc-hover">

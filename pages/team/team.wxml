@@ -70,7 +70,8 @@
     <view class="section">
       <view class="section-head">
         <view class="section-title">{{matches.length ? '未来赛程' : '近期比赛'}}</view>
-        <view class="section-more">共 {{matches.length}} 场</view>
+        <view class="nba-pick-link" wx:if="{{comp === 'nba' && matches.length}}" bindtap="openPicks"><text>◎</text> 预测{{name}}战绩  ›</view>
+        <view wx:else class="section-more">共 {{matches.length}} 场</view>
       </view>
 
       <view class="empty small" wx:if="{{!matches.length}}">

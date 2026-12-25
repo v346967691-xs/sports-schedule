@@ -10,7 +10,13 @@ const { appInstance } = require('../../utils/app-instance')
 /** 关注球队的「未来赛程」最多往前看几天 */
 const TEAM_FUTURE_DAYS = 7
 
+const picks = require('../../utils/nba-picks')
 Page({
+  openPicks() { wx.navigateTo({url:picks.url+'?history=1'}) },
+  pickStats() {
+    try { this.setData({prediction:picks.stats(Object.values(picks.sync(data.matches()).picks))}) }
+    catch (_) { this.setData({prediction:null}) }
+  },
   data: {
     authState: 'unknown',
     cloudReady: true,
@@ -33,6 +39,7 @@ Page({
   },
 
   async onShow() {
+    this.pickStats()
     const app = appInstance()
     if (this.data.authState === 'unknown') {
       await app.refreshAuth()
@@ -44,7 +51,7 @@ Page({
       await follows.pullFromCloud()
     }
     this.buildTeams()
-    data.refresh().then((r) => { if (r.updated) { this.buildTeams(); this.buildStat() } })
+    data.refresh().then((r) => { if (r.updated) { this.pickStats(); this.buildTeams(); this.buildStat() } })
   },
 
   /** 日报入口：只取最新一期的一句话摘要，取不到就保持默认文案 */

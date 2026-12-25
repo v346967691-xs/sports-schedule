@@ -41,7 +41,9 @@ function buildForm(list) {
   }))
 }
 
+const picks = require('../../utils/nba-picks')
 Page({
+  openPicks() { wx.navigateTo({url:picks.url+'?team='+encodeURIComponent(this.data.id)}) },
   data: {
     comp: '',
     id: '',

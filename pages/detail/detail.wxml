@@ -37,6 +37,10 @@
     </view>
   </view>
 
+  <view wx:if="{{prediction}}" class="nba-pick-card nba-pick-row">
+    <view>{{prediction.title}}<view class="nba-pick-note">{{prediction.note}}</view></view>
+    <view class="nba-pick-link"  bindtap="openPicks"><text>◎</text> {{prediction.button}}  ›</view>
+  </view>
   <view class="swiss-bracket-entry" wx:if="{{isWorldsSwiss}}" bindtap="goSwiss">查看瑞士轮签表<text>五轮对阵 · 晋级与淘汰 ›</text></view>
 
   <view class="tennis-event-links" wx:if="{{match._isTennis}}">

@@ -275,7 +275,26 @@ function decorateDetail(d, match) {
   }
 }
 
+const picks = require('../../utils/nba-picks')
 Page({
+  showPick(m) {
+    if (!m || m.comp !== 'nba') { this.setData({prediction:null}); return }
+    try {
+      const p = picks.sync([m]).picks[m.id]
+      const can = picks.editable(m,p)
+      this.setData({prediction:can || p ? {
+        can, title:p?'我的预测 · '+picks.label(p)+'胜':'这场你看好谁？',
+        note:can?'开赛前可修改':p && ({hit:'已命中',miss:'未命中',void:'已作废'}[p.result] || '已锁定 · 待赛果'),
+        button:can?(p?'修改预测':'预测本场'):'查看记录'
+      }:null})
+    } catch (_) { this.setData({prediction:null}) }
+  },
+  openPicks() {
+    if (!this.data.prediction.can) return wx.navigateTo({url:picks.url+'?history=1'})
+    const m = data.findMatch(this.matchId)
+    try { picks.choose(m,picks.read().picks[this.matchId],()=>this.showPick(m)) }
+    catch (e) { wx.showToast({title:e.message,icon:'none'}) }
+  },
   data: {
     match: null,
     comp: null,
@@ -421,6 +440,7 @@ Page({
 
   /** 用一场比赛对象刷新整页（onLoad 与云端回补共用同一套逻辑） */
   applyMatch(raw) {
+    this.showPick(raw)
     const changedToFinished = this.data.match && this.data.match.status !== 'finished' && raw.status === 'finished'
     if (changedToFinished) this.detailReadAt = 0
     if (raw.status === 'finished' && raw.comp !== 'cba' && (data.compOf(raw.comp).cat !== 'tennis' || typeof data.tennisMatchStats === 'function') && !this.detailPollUntil
@@ -500,6 +520,7 @@ Page({
   },
 
   onShow() {
+    this.showPick(this.data.match)
     this.liveVisible = true
     const app = appInstance()
     // 从后台切回来时同步一次：进行中的比分可能已经变了

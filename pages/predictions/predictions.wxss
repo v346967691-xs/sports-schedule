@@ -1,0 +1,55 @@
+.offscreen{position:fixed;left:-3000px;top:0;width:375px;height:600px;pointer-events:none}
+.np{font-size:28rpx;color:#152343;line-height:1.5}
+.np view{box-sizing:border-box}
+.flex,.between{display:flex;align-items:center}
+.between{justify-content:space-between}
+.tabs{height:96rpx;justify-content:center;gap:100rpx;background:linear-gradient(120deg,#14235c,#1c397c);color:#bfcef0;font-size:31rpx}
+.active{color:white;font-weight:700;position:relative}
+.active:after{content:'';position:absolute;bottom:-18rpx;left:25%;width:50%;height:6rpx;border-radius:8rpx;background:#ffcf56}
+.body{padding:26rpx 26rpx calc(210rpx + env(safe-area-inset-bottom))}
+.banner{padding:30rpx;border-radius:30rpx;background:linear-gradient(120deg,#14235c,#254898);color:white;position:relative;overflow:hidden}
+.arena{position:absolute;top:0;left:0;width:100%;height:100%;opacity:.24}
+.relative{position:relative}
+.name{font-size:33rpx;font-weight:bold}
+.hint,.note,.prev,.previous{font-size:23rpx;color:#72829b;font-weight:400}
+.prev{font-size:19rpx}
+.banner .hint{color:#e7edff}
+.badge{flex:none;display:flex;align-items:center;justify-content:center;width:60rpx;height:60rpx;color:white;border-radius:50%;font:italic bold 21rpx Arial;box-shadow:inset 0 0 0 4rpx #ffffff50;border:2rpx solid #ffffff80;margin-right:10rpx;text-shadow:0 1rpx 4rpx #0007}
+.lg{width:87rpx;height:87rpx;font-size:30rpx;margin-right:20rpx}
+.estimate{margin-top:22rpx;font-size:25rpx}
+.number{font:italic bold 58rpx Arial;margin-left:14rpx}
+.yellow{color:#ffda70}
+.stripe{background:#ffffff30;width:14rpx;height:34rpx;transform:skew(-14deg);margin-left:5rpx}
+.gold{background:#ffcf56}.white{background:white}
+.tools{height:106rpx;font-weight:600}
+.pill,.date,.option{border-radius:16rpx;background:white;color:#5c6c86;font-size:25rpx;padding:16rpx 22rpx;margin-right:10rpx;font-weight:500}
+.link,.more{color:#2451b6;font-size:26rpx;margin-left:auto;font-weight:600;padding:12rpx 0}
+.sheet,.game{background:white;border-radius:26rpx;padding:0 22rpx;box-shadow:0 5rpx 22rpx #15255c07}
+.fixture{height:134rpx;border-bottom:1rpx solid #edf0f6}
+.fixture:last-child{border:none}
+.when{width:116rpx;font-weight:600}.loc{margin-right:12rpx}
+.opp,.side{font-size:29rpx;font-weight:bold}
+.pair{margin-left:auto;gap:10rpx}
+.option{background:#f1f4f9;font-weight:bold;text-align:center;font-size:29rpx;width:80rpx;margin:0;padding:15rpx 0}
+.sel{background:#2453bb;color:white;font-weight:600}.loss{background:#495976;color:white}
+.note{text-align:center;margin-top:18rpx}.more{text-align:center;margin-top:10rpx}
+.days{white-space:nowrap;width:100%}
+.date{flex:none;width:104rpx;text-align:center;padding:12rpx 0}
+.date view{font:bold 27rpx Arial;margin-top:7rpx}
+.game{padding:20rpx 14rpx;margin-bottom:15rpx;flex-wrap:wrap}
+.side{position:relative;width:40%;height:103rpx;justify-content:center;border-radius:18rpx}
+.side.on{background:#edf3ff;color:#204fb7;box-shadow:inset 0 0 0 3rpx #386ce1}
+.tick{position:absolute;top:0;right:0;background:#275ad4;color:white;width:34rpx;height:32rpx;border-radius:0 17rpx 0 17rpx;font-size:22rpx;text-align:center}
+.vs{text-align:center;font-size:24rpx;color:#61708a}
+.vs view{font-style:italic;color:#899ab3;font-weight:bold}
+.previous{width:100%;padding-top:10rpx;text-align:center}
+.dock{padding:26rpx 28rpx calc(28rpx + env(safe-area-inset-bottom));position:fixed;bottom:0;left:0;right:0;box-shadow:0 -6rpx 22rpx #163c7910;background:white;font-weight:600}
+.np button{display:flex;justify-content:center;align-items:center;font-weight:bold;font-size:28rpx;border-radius:50rpx;background:#edf2ff;color:#214ba9;padding:0 29rpx;margin:0 0 0 10rpx;width:auto;height:86rpx;line-height:1.2}
+.np button:after{border:none}.np .primary{background:#224fb8;color:white}.np button[disabled]{opacity:.5}
+.metrics{text-align:center;font:bold 51rpx Arial;margin-bottom:26rpx}
+.metrics>view{flex:1}.metrics .hint{margin-top:12rpx}
+.record{margin-bottom:20rpx;padding:20rpx 25rpx;font-size:27rpx}
+.line{border-top:1rpx solid #e6ecf7;padding:16rpx 0}
+.record .hint{margin:7rpx 0 14rpx}
+.record button{margin:12rpx 0;width:48%}
+.hit{color:#077e64}.miss{color:#bd483b}

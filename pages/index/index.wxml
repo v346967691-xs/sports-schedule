@@ -126,7 +126,7 @@
         </view>
       </view>
     </block>
-    <view class="section-sub" wx:if="{{teamResults.length && teamMatches.length}}">接下来的比赛</view>
+    <view class="section-sub nba-pick-row" wx:if="{{teamMatches.length}}">接下来的比赛<view class="nba-pick-link"  bindtap="openPicks"><text>◎</text> NBA 胜负预测  ›</view></view>
     <view class="mc" wx:for="{{teamMatches}}" wx:key="id" data-id="{{item.id}}" bindtap="goDetail" hover-class="mc-hover">
       <view class="mc-head">
         <image class="sport-icon" wx:if="{{item._comp.cat}}" src="/images/sport-{{item._comp.cat}}.png" mode="aspectFit"/><view class="mc-tag" style="background: {{item._accent}}">{{item._compName}}</view>
@@ -181,6 +181,7 @@
   <view class="section">
     <view class="section-head">
       <view class="section-title">按日查看</view>
+      <view class="nba-pick-link" wx:if="{{!teamMatches.length}}" bindtap="openPicks"><text>◎</text> NBA 胜负预测  ›</view>
       <view class="section-more" bindtap="goSchedule">完整赛程 ›</view>
     </view>
 

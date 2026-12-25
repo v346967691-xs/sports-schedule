@@ -27,6 +27,15 @@
     </view>
   </view>
 
+  <view class="section nba-pick-card">
+    <view class="nba-pick-row">我的预测<view class="nba-pick-link"  bindtap="openPicks"><text>◎</text> 查看记录  ›</view></view>
+    <view class="nba-pick-row nba-pick-stats" wx:if="{{prediction}}">
+      <view>{{prediction.pending}}<view class="nba-pick-note">待赛果</view></view>
+      <view>{{prediction.hits}}<view class="nba-pick-note">已命中</view></view>
+      <view>{{prediction.rate}}<view class="nba-pick-note">命中率</view></view>
+    </view>
+  </view>
+
   <view class="section">
     <view class="section-head">
       <view class="section-title">我关注的球队 / 选手</view>

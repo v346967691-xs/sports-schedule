@@ -39,7 +39,9 @@ const CATS = [
   { key: 'tennis', name: '网球' },
 ]
 
+const picks = require('../../utils/nba-picks')
 Page({
+  openPicks() { wx.navigateTo({url:picks.url}) },
   data: {
     cats: CATS,
     activeCat: 'all',

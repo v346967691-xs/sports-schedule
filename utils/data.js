@@ -188,7 +188,9 @@ async function refreshLive(force) {
       })
       liveMap = map
       liveGeneratedAt = data.generated_at || data.data.generatedAt || ''
-      return { updated: true, patched: applyLive(), at: data.generated_at }
+      const patched = applyLive()
+      require('./nba-picks').observe(matches())
+      return { updated: true, patched, at: data.generated_at }
     } catch (err) {
       console.warn('[赛程助手] 实时比分读取失败，沿用上一次数据', err)
       return { updated: false, patched: 0, reason: 'error' }
@@ -806,6 +808,7 @@ function applyCloudSnapshot(snapList, snapMeta) {
   // ⚠️ 云端大表最多落后 15 分钟，而实时小表 60 秒刷一次 ——
   //    换上新快照后必须**立刻**把实时补丁盖回去，否则比分会往回跳。
   applyLive()
+  require('./nba-picks').observe(cache)
 }
 
 /**

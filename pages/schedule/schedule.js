@@ -57,7 +57,9 @@ function stageChipsOf(list) {
     .map((k) => ({ key: k, count: count[k] }))
 }
 
+const picks = require('../../utils/nba-picks')
 Page({
+  openPicks(e) { wx.navigateTo({url:picks.url+'?date='+e.currentTarget.dataset.date}) },
   ...boardController,
   data: {
     cats: CATS,

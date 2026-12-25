@@ -2,6 +2,8 @@
   <view class="empty" wx:if="{{error}}">{{error}}</view>
   <block wx:if="{{event}}">
     <view class="event-hero">
+      <image class="arena-photo" mode="aspectFill" src="/images/share-match-tennis.jpg" aria-hidden="true"/>
+      <view class="arena-shade"></view>
       <view class="event-kicker">TENNIS · {{event.year}}</view>
       <view class="event-title">{{event.name}}</view>
       <view class="event-subtitle">{{event.title}}</view>

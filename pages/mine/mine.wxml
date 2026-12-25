@@ -1,6 +1,6 @@
 <view class="page mine">
   <view class="hero">
-    <view class="avatar">{{authState === 'signed-in' ? '🏀' : '⚽'}}</view>
+    <view class="avatar"><image class="mine-mark" src="/images/flash.png" mode="aspectFit"/></view>
     <view class="user">
       <block wx:if="{{authState === 'signed-in'}}">
         <view class="user-name">已通过微信登录</view>
@@ -32,7 +32,7 @@
     <view class="nba-pick-row nba-pick-stats" wx:if="{{prediction}}">
       <view>{{prediction.pending}}<view class="nba-pick-note">待赛果</view></view>
       <view>{{prediction.hits}}<view class="nba-pick-note">已命中</view></view>
-      <view>{{prediction.rate}}<view class="nba-pick-note">命中率</view></view>
+      <view class="rate">{{prediction.rate}}<view class="nba-pick-note">命中率</view></view>
     </view>
   </view>
 

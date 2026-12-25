@@ -1,5 +1,7 @@
 <view class="page worlds">
   <view class="worlds-hero">
+    <image class="arena-photo" src="/images/share-match-esports.jpg" mode="aspectFill"/>
+    <view class="arena-shade"></view>
     <view class="worlds-kicker">英雄联盟全球总决赛</view>
     <view class="worlds-title">Worlds 2026</view>
     <view class="worlds-sub">10月16日—11月15日 · 北京时间</view>

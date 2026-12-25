@@ -19,7 +19,7 @@
           class="chip {{item.key === activeComp ? 'active' : ''}}"
           data-key="{{item.key}}"
           bindtap="onCompTap"
-        ><image class="sport-icon" wx:if="{{item.cat}}" src="/images/sport-{{item.cat}}{{item.key === activeComp ? '-white' : ''}}.png" mode="aspectFit"/>{{item.name}}</view>
+        ><image class="sport-icon" wx:if="{{item.cat}}" src="/images/sport-{{item.cat}}{{item.key === activeComp ? '' : '-white'}}.png" mode="aspectFit"/>{{item.name}}</view>
       </view>
     </scroll-view>
     <view class="rank-sort-entry" bindtap="onCompSortOpen">排序</view>
@@ -83,7 +83,7 @@
         <block wx:if="{{item.visible}}">
           <!-- 积分榜档（tierKind = standings） -->
           <block wx:if="{{tierKind === 'tennis'}}">
-            <view class="meta">
+            <view class="meta tennis-meta">
               <text class="meta-main">{{item.name}} · 单打世界排名</text>
               <text class="meta-sub">{{item.tennis.mode === 'live' ? '实时估算 · 含来源已计入的赛后积分' : '正式周榜'}} · 周榜日期 {{item.tennis.rankingDate}}</text>
               <text class="meta-sub">同步于 {{updatedAt}} · {{item.tennis.source}}</text>
@@ -103,7 +103,7 @@
                 <view class="th-pos">排名</view><view class="th-player">选手</view><view class="th-val">积分</view>
               </view>
               <view wx:for="{{item.rankRows}}" wx:for-item="row" wx:key="id" class="tr" data-id="{{row.id}}" bindtap="onTennisRowTap" hover-class="tr-hover">
-                <view class="td-pos"><text class="pos-num">{{row.pos}}</text><view class="rank-movement {{row.movement > 0 ? 'rise' : row.movement < 0 ? 'fall' : 'flat'}}">{{row.movement === null ? '—' : row.movement > 0 ? '↑' : row.movement < 0 ? '↓' : '→'}}{{row.movement === null ? '' : row.movement < 0 ? -row.movement : row.movement}}</view></view>
+                <view class="td-pos"><text class="pos-num place-{{row.pos}}">{{row.pos}}</text><view class="rank-movement {{row.movement > 0 ? 'rise' : row.movement < 0 ? 'fall' : 'flat'}}">{{row.movement === null ? '—' : row.movement > 0 ? '↑' : row.movement < 0 ? '↓' : '→'}}{{row.movement === null ? '' : row.movement < 0 ? -row.movement : row.movement}}</view></view>
                 <view class="td-player"><view class="player-name">{{row.name}}</view><view class="tennis-country">{{row.country === 'CHN' ? '中国' : row.country}}</view></view>
                 <view class="td-val">{{row.value}}<view class="tennis-points-delta {{row.delta > 0 ? 'rise' : row.delta < 0 ? 'fall' : 'flat'}}" wx:if="{{item.tennis.mode === 'live' && row.delta !== null}}">{{row.delta > 0 ? '+' : ''}}{{row.delta}}</view></view>
               </view>
@@ -153,7 +153,7 @@
                   hover-class="tr-hover"
                 >
                   <view class="td-pos">
-                    <text class="pos-num">{{row.pos}}</text>
+                    <text class="pos-num place-{{row.pos}}">{{row.pos}}</text>
                   </view>
                   <view class="td-team">
                     <view class="team-name">{{row.name}}</view>
@@ -215,7 +215,7 @@
                 hover-class="tr-hover"
               >
                 <view class="td-pos">
-                  <text class="pos-num">{{row.pos}}</text>
+                  <text class="pos-num place-{{row.pos}}">{{row.pos}}</text>
                 </view>
                 <view class="td-player">
                   <!-- 中文名优先，未收录回落英文短名 —— 中英混排是预期内的正常状态 -->
@@ -265,7 +265,7 @@
                 class="tr"
               >
                 <view class="td-pos">
-                  <text class="pos-num">{{row.pos}}</text>
+                  <text class="pos-num place-{{row.pos}}">{{row.pos}}</text>
                 </view>
                 <view class="td-player">
                   <!-- 中文名优先，未收录回落英文短名 —— 中英混排是预期内的正常状态 -->

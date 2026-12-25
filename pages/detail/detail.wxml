@@ -8,7 +8,9 @@
 </view>
 
 <view class="page detail" wx:if="{{match}}">
-  <view class="hero" style="background: linear-gradient(135deg, {{comp.accent}} 0%, {{comp.accent}}cc 100%)">
+  <view class="hero">
+    <image class="arena-photo" wx:if="{{comp.cat}}" mode="aspectFill" src="/images/share-match-{{comp.cat}}.jpg" aria-hidden="true"/>
+    <view class="arena-shade"></view>
     <view class="sport-label"><image class="sport-icon" wx:if="{{comp.cat}}" src="/images/sport-{{comp.cat}}-white.png" mode="aspectFit"/><view class="hero-tag">{{comp.name}}</view></view>
     <view class="hero-comp">{{match._isTennis ? match._tournamentTitle : comp.full}}</view>
     <view class="hero-stage">{{match._isTennis ? match._roundNameRaw : match.stage}}</view>

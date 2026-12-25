@@ -1,7 +1,13 @@
 <canvas type="2d" id="share-canvas" class="share-canvas"></canvas>
 <canvas type="2d" id="worlds-long-canvas" class="export-canvas"></canvas>
 <view class="report-page">
-  <view class="report-masthead"><view class="edition-brand">WORLDS 2026</view><view class="report-name">闪现 · S 赛晨报</view><view class="report-date">{{report.date}} · {{report.phase}}</view></view>
+  <view class="report-masthead">
+    <image class="arena-photo" src="/images/share-match-esports.jpg" mode="aspectFill"/>
+    <view class="arena-shade"></view>
+    <view class="edition-brand">WORLDS 2026</view>
+    <view class="report-name">闪现 · S 赛晨报</view>
+    <view class="report-date">{{report.date}} · {{report.phase}}</view>
+  </view>
   <view class="report-loading" wx:if="{{loading}}">正在整理赛场战况…</view>
   <view class="report-loading" wx:elif="{{error}}">{{error}}</view>
   <block wx:elif="{{report}}">

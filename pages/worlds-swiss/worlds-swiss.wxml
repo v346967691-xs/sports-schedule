@@ -1,5 +1,7 @@
 <view class="page swiss-page">
   <view class="swiss-hero">
+    <image class="arena-photo" src="/images/share-match-esports.jpg" mode="aspectFill"/>
+    <view class="arena-shade"></view>
     <view class="swiss-kicker"><image class="sport-icon" src="/images/sport-esports-white.png" mode="aspectFit"/>Worlds 2026</view>
     <view class="swiss-title">瑞士轮签表</view>
     <view class="swiss-sub">3胜晋级 · 3负淘汰 · 已公布 {{published}} 场对阵</view>

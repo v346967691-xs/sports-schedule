@@ -2,18 +2,20 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 24rpx 28rpx 8rpx;
+  padding: 24rpx 28rpx 30rpx;
+  background: linear-gradient(112deg, #091a40, #183c76);
+  border-radius: 0 0 28rpx 28rpx;
 }
 
 .tf-count {
   font-size: 28rpx;
-  color: #6B7280;
+  color: #e6f1ff;
 }
 
 .tf-num {
-  font-size: 40rpx;
+  font-size: 48rpx;
   font-weight: 700;
-  color: #14235C;
+  color: var(--gold);
   margin: 0 8rpx;
 }
 
@@ -26,33 +28,34 @@
   margin-right: 16rpx;
   padding: 8rpx 22rpx;
   border-radius: 999rpx;
-  border: 1rpx solid #C7D0E8;
-  color: #14235C;
+  border: 1rpx solid #96bced;
+  color: white;
   font-size: 26rpx;
 }
 
 .tf-clear {
   font-size: 26rpx;
-  color: #DC2626;
+  color: #ffbabb;
   padding: 8rpx 20rpx;
   border: 1rpx solid #FCA5A5;
   border-radius: 999rpx;
 }
 
 .tf-clear.is-dim {
-  color: #C0C6D2;
-  border-color: #E5E8EF;
+  color: #a2b4cf;
+  border-color: #61779a;
 }
 
 .tf-cats-wrap {
   white-space: nowrap;
-  padding: 12rpx 20rpx 4rpx;
+  padding: 24rpx 0 6rpx;
 }
 
 .tf-cats {
   display: flex;
   flex-direction: row;
   align-items: center;
+  padding: 0 28rpx;
 }
 
 .tf-cat {
@@ -61,15 +64,15 @@
   align-items: center;
   padding: 12rpx 26rpx;
   margin-right: 14rpx;
-  border-radius: 999rpx;
-  background: #F1F3F7;
-  color: #5A6376;
+  border-radius: 16rpx;
+  background: white;
+  color: var(--sub);
   font-size: 27rpx;
   white-space: nowrap;
 }
 
 .tf-cat.active {
-  background: #14235C;
+  background: var(--brand);
   color: #FFFFFF;
   font-weight: 600;
 }
@@ -82,8 +85,8 @@
   text-align: center;
   padding: 0 8rpx;
   border-radius: 999rpx;
-  background: #E8452B;
-  color: #FFFFFF;
+  background: var(--gold);
+  color: var(--night);
   font-size: 20rpx;
 }
 
@@ -93,16 +96,19 @@
 }
 
 .tf-input {
+  width: 100%;
+  box-sizing: border-box;
   height: 76rpx;
   padding: 0 68rpx 0 28rpx;
   border-radius: 16rpx;
-  background: #F1F3F7;
+  background: white;
   font-size: 28rpx;
-  color: #1F2733;
+  color: var(--text);
+  box-shadow: var(--card-shadow);
 }
 
 .tf-ph {
-  color: #A6AEBC;
+  color: var(--muted);
 }
 
 .tf-kw-clear {
@@ -114,7 +120,7 @@
   height: 44rpx;
   line-height: 44rpx;
   text-align: center;
-  color: #9AA2B1;
+  color: var(--muted);
   font-size: 26rpx;
 }
 
@@ -130,13 +136,14 @@
   width: calc(50% - 16rpx);
   margin: 8rpx;
   padding: 22rpx 20rpx;
-  border-radius: 18rpx;
+  border-radius: 22rpx;
   background: #FFFFFF;
-  box-shadow: 0 2rpx 10rpx rgba(20, 35, 92, 0.06);
+  box-shadow: var(--card-shadow);
   overflow: hidden;
   display: flex;
   flex-direction: row;
   align-items: center;
+  box-sizing: border-box;
 }
 
 .tf-team-hover {
@@ -144,8 +151,8 @@
 }
 
 .tf-team.on {
-  background: #EEF1FA;
-  box-shadow: inset 0 0 0 2rpx #14235C;
+  background: #e4efff;
+  box-shadow: inset 0 0 0 3rpx #295db5;
 }
 
 .tf-bar {
@@ -173,7 +180,7 @@
 .tf-abbr {
   margin-top: 4rpx;
   font-size: 22rpx;
-  color: #9AA2B1;
+  color: var(--muted);
   letter-spacing: 1rpx;
 }
 
@@ -181,7 +188,7 @@
 .tf-rank {
   margin-top: 6rpx;
   font-size: 20rpx;
-  color: #8A93A6;
+  color: var(--muted);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -193,19 +200,19 @@
   padding: 8rpx 16rpx;
   border-radius: 999rpx;
   background: #F1F3F7;
-  color: #7A8395;
+  color: var(--muted);
   font-size: 22rpx;
 }
 
 .tf-team.on .tf-check {
-  background: #14235C;
+  background: var(--brand);
   color: #FFFFFF;
 }
 
 .tf-foot {
   margin: 24rpx 28rpx 0;
   font-size: 23rpx;
-  color: #A0A7B4;
+  color: var(--muted);
   line-height: 1.6;
 }
 

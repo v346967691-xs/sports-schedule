@@ -1,3 +1,5 @@
+@import "./competition-filter.wxss";
+
 .schedule {
   padding-top: 0;
 }
@@ -42,18 +44,20 @@
   top: 0;
   z-index: 10;
   display: flex;
-  padding: 0 24rpx;
-  background: linear-gradient(135deg, #14235c 0%, #26377e 55%, #3b4ea8 100%);
+  padding: 0 16rpx;
+  background: linear-gradient(112deg, #091a40 20%, #17396c 100%);
+  box-shadow: inset 0 -1rpx rgba(170, 215, 255, .18);
 }
 
 .cat {
   position: relative;
-  display: inline-flex;
+  flex: 1;
+  display: flex;
   align-items: center;
+  justify-content: center;
   white-space: nowrap;
-  padding: 24rpx 0 20rpx;
-  margin-right: 44rpx;
-  color: rgba(255, 255, 255, 0.62);
+  padding: 22rpx 0;
+  color: #bed1ee;
   font-size: 30rpx;
 }
 
@@ -75,11 +79,12 @@
   position: absolute;
   left: 50%;
   bottom: 0;
-  width: 40rpx;
+  width: 52rpx;
   height: 6rpx;
-  margin-left: -20rpx;
+  margin-left: -26rpx;
   border-radius: 3rpx;
-  background: #fff;
+  background: #ffd35c;
+  transform: skewX(-25deg);
 }
 
 .team-banner {
@@ -124,8 +129,9 @@
 
 .filter-bar {
   background: #fff;
-  border-bottom: 2rpx solid var(--line);
-  padding-bottom: 16rpx;
+  border-radius: 0 0 26rpx 26rpx;
+  box-shadow: 0 6rpx 20rpx rgba(9, 26, 64, .06);
+  padding-bottom: 18rpx;
 }
 
 .chip-row-wrap {
@@ -135,162 +141,6 @@
 
 .chip-row-wrap::-webkit-scrollbar {
   display: none;
-}
-
-.competition-filter-row {
-  display: flex;
-  align-items: center;
-}
-
-.competition-chip-scroll {
-  flex: 1;
-  min-width: 0;
-}
-
-.comp-sort-entry {
-  flex: none;
-  padding: 12rpx 20rpx 12rpx 12rpx;
-  color: var(--brand);
-  font-size: 23rpx;
-  font-weight: 600;
-}
-
-.comp-sort-mask {
-  position: fixed;
-  z-index: 100;
-  left: 0;
-  right: 0;
-  top: 0;
-  bottom: 0;
-  display: flex;
-  align-items: flex-end;
-  background: rgba(12, 20, 45, 0.48);
-}
-
-.comp-sort-panel {
-  box-sizing: border-box;
-  width: 100%;
-  max-height: 82vh;
-  padding: 28rpx 32rpx calc(24rpx + env(safe-area-inset-bottom));
-  border-radius: 28rpx 28rpx 0 0;
-  background: #fff;
-}
-
-.comp-sort-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 18rpx;
-}
-
-.comp-sort-title {
-  color: var(--text);
-  font-size: 32rpx;
-  font-weight: 700;
-}
-
-.comp-sort-hint {
-  margin-top: 8rpx;
-  color: var(--muted);
-  font-size: 22rpx;
-}
-
-.comp-sort-close {
-  padding: 12rpx 18rpx;
-  color: var(--brand);
-  font-size: 26rpx;
-  font-weight: 600;
-}
-
-.comp-sort-list {
-  height: 52vh;
-}
-
-.comp-sort-item {
-  position: relative;
-  display: flex;
-  align-items: center;
-  min-height: 84rpx;
-  border-bottom: 1rpx solid var(--line);
-  transition: transform 0.08s ease;
-}
-
-.comp-sort-item.dragging {
-  background: #fff;
-  box-shadow: 0 4rpx 18rpx rgba(12, 20, 45, 0.16);
-  transition: none;
-}
-
-.comp-sort-drag-handle {
-  flex: none;
-  width: 40rpx;
-  margin-right: 10rpx;
-  color: var(--muted);
-  font-size: 30rpx;
-  text-align: center;
-}
-
-.comp-sort-pin {
-  flex: none;
-  margin-left: 8rpx;
-  padding: 10rpx 12rpx;
-  border-radius: 10rpx;
-  background: var(--brand-soft);
-  color: var(--brand);
-  font-size: 22rpx;
-  font-weight: 600;
-}
-
-.comp-sort-color {
-  flex: none;
-  width: 14rpx;
-  height: 14rpx;
-  margin-right: 18rpx;
-  border-radius: 50%;
-}
-
-.comp-sort-name {
-  flex: 1;
-  min-width: 0;
-  color: var(--text);
-  font-size: 27rpx;
-}
-
-.comp-sort-category {
-  margin-left: 14rpx;
-  color: var(--muted);
-  font-size: 21rpx;
-}
-
-.comp-sort-arrows {
-  display: flex;
-  align-items: center;
-}
-
-.comp-sort-arrow {
-  width: 64rpx;
-  height: 60rpx;
-  margin-left: 8rpx;
-  border-radius: 12rpx;
-  background: var(--bg);
-  color: var(--brand);
-  font-size: 30rpx;
-  line-height: 60rpx;
-  text-align: center;
-}
-
-.comp-sort-arrow.disabled {
-  color: #c5cad4;
-}
-
-.comp-sort-reset {
-  margin-top: 18rpx;
-  padding: 18rpx;
-  border-radius: 12rpx;
-  background: var(--brand-soft);
-  color: var(--brand);
-  font-size: 25rpx;
-  text-align: center;
 }
 
 .chip-row {
@@ -345,9 +195,9 @@
 
 .mode-switch {
   display: flex;
-  margin: 8rpx 24rpx 0;
-  padding: 4rpx;
-  border-radius: 999rpx;
+  margin: 18rpx 24rpx 0;
+  padding: 6rpx;
+  border-radius: 18rpx;
   background: var(--bg);
 }
 
@@ -355,10 +205,11 @@
 .rank-entry {
   display: flex;
   align-items: center;
-  margin: 16rpx 24rpx 0;
-  padding: 18rpx 24rpx;
+  margin: 18rpx 24rpx 0;
+  padding: 14rpx 24rpx;
   border-radius: 16rpx;
-  background: var(--brand-soft);
+  background: linear-gradient(106deg,#fff,#e1efff);
+  box-shadow: inset 0 0 0 2rpx #d4e3f6;
   color: var(--brand);
 }
 
@@ -383,16 +234,17 @@
   flex: 1;
   padding: 12rpx 0;
   text-align: center;
-  border-radius: 999rpx;
+  border-radius: 14rpx;
   font-size: 26rpx;
+  font-weight: 600;
   color: var(--sub);
 }
 
 .mode.active {
-  background: #fff;
-  color: var(--brand);
+  background: var(--brand);
+  color: #fff;
   font-weight: 700;
-  box-shadow: 0 2rpx 8rpx rgba(16, 24, 40, 0.08);
+  box-shadow: 0 3rpx 8rpx rgba(9, 26, 64, .14);
 }
 
 /* 数据陈旧警告：定时任务停了（如电脑关机）时提示用户比分可能不是最新的 */
@@ -415,20 +267,28 @@
 
 .day-head {
   display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  margin: 24rpx 32rpx 8rpx;
+  align-items: center;
+  flex-wrap: wrap;
+  margin: 26rpx 24rpx 14rpx;
 }
 
 .day-title {
-  font-size: 28rpx;
-  font-weight: 700;
+  font-size: 30rpx;
+  font-weight: 800;
+  color: #091a40;
 }
 
 .day-count {
+  margin: 0 12rpx 0 16rpx;
+  padding: 3rpx 14rpx;
   font-size: 22rpx;
-  color: var(--muted);
+  color: var(--brand);
+  background: #dae7f8;
+  border-radius: 10rpx;
+  font-weight: 600;
 }
+
+.day-head .nba-pick-link { margin-left: auto; }
 
 .more {
   margin: 16rpx 24rpx 0;
@@ -584,8 +444,8 @@
   width: 500px;
   height: 400px;
 }
-.tennis-station-entry { display:flex; align-items:center; justify-content:space-between; margin:20rpx 24rpx 12rpx; padding:24rpx; background:#e8f2ed; border-radius:16rpx; color:#1c6b45; }
+.tennis-station-entry { display:flex; align-items:center; justify-content:space-between; margin:20rpx 24rpx 12rpx; padding:24rpx; background:#d9f4f0; border-radius:16rpx; color:#1c6b45; }
 .tennis-station-title { font-size:27rpx; font-weight:700; }
-.tennis-station-desc { margin-top:8rpx; font-size:22rpx; color:#608575; }
+.tennis-station-desc { margin-top:8rpx; font-size:22rpx; color:#326a64; }
 .tennis-station-entry > text { font-size:40rpx; }
 .tennis-courts { padding:12rpx 24rpx; box-sizing:border-box; }

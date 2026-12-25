@@ -1,15 +1,17 @@
 /* ---------- 搜索框 ---------- */
 .s-bar {
-  padding: 20rpx 28rpx 4rpx;
+  padding: 20rpx 28rpx 22rpx;
+  background: linear-gradient(112deg, #091a40, #183c76);
+  border-radius: 0 0 28rpx 28rpx;
 }
 
 .s-box {
   display: flex;
   align-items: center;
-  height: 76rpx;
+  height: 84rpx;
   padding: 0 20rpx 0 28rpx;
-  border-radius: 16rpx;
-  background: #F1F3F7;
+  border-radius: 20rpx;
+  background: white;
 }
 
 .s-input {
@@ -20,7 +22,7 @@
 }
 
 .s-ph {
-  color: #A6AEBC;
+  color: var(--muted);
 }
 
 .s-clear {
@@ -35,9 +37,9 @@
 }
 
 .s-scale {
-  padding: 12rpx 4rpx 0;
+  padding: 18rpx 4rpx 0;
   font-size: 22rpx;
-  color: var(--muted);
+  color: #c2d5f6;
 }
 
 /* ---------- 推荐词 ---------- */
@@ -49,16 +51,17 @@
 .s-hot-chip {
   padding: 14rpx 26rpx;
   margin: 0 14rpx 14rpx 0;
-  border-radius: 999rpx;
-  background: #F1F3F7;
-  color: #5A6376;
+  border-radius: 16rpx;
+  background: white;
+  color: var(--text);
   font-size: 27rpx;
+  box-shadow: var(--card-shadow);
 }
 
 /* 赛事类推荐词用品牌色区分：点它进的是赛程，点球队进的是球队页 */
 .s-hot-chip.is-comp {
-  background: var(--brand-soft);
-  color: var(--brand);
+  background: var(--brand);
+  color: white;
   font-weight: 600;
 }
 
@@ -82,7 +85,7 @@
   margin-bottom: 14rpx;
   border-radius: var(--radius);
   background: var(--card);
-  box-shadow: 0 2rpx 10rpx rgba(16, 24, 40, 0.04);
+  box-shadow: var(--card-shadow);
 }
 
 .s-row-hover {
@@ -144,8 +147,8 @@
 .s-tag {
   padding: 4rpx 14rpx;
   border-radius: 6rpx;
-  background: #F1F3F7;
-  color: #5A6376;
+  background: var(--brand-soft);
+  color: var(--brand);
   font-size: 21rpx;
 }
 

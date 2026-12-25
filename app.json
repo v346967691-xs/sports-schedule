@@ -7,33 +7,41 @@
   ],
   "window": {
     "backgroundTextStyle": "light",
-    "navigationBarBackgroundColor": "#14235C",
+    "navigationBarBackgroundColor": "#091A40",
     "navigationBarTitleText": "闪现赛程助手",
     "navigationBarTextStyle": "white",
-    "backgroundColor": "#F4F6F9",
-    "backgroundColorTop": "#14235C",
+    "backgroundColor": "#EFF3FA",
+    "backgroundColorTop": "#091A40",
     "enablePullDownRefresh": false
   },
   "tabBar": {
-    "color": "#8A93A6",
-    "selectedColor": "#14235C",
+    "color": "#687C97",
+    "selectedColor": "#091A40",
     "backgroundColor": "#FFFFFF",
     "borderStyle": "white",
     "list": [
       {
         "pagePath": "pages/index/index",
+        "iconPath": "images/tab-index.png",
+        "selectedIconPath": "images/tab-index-on.png",
         "text": "看比赛"
       },
       {
         "pagePath": "pages/schedule/schedule",
+        "iconPath": "images/tab-schedule.png",
+        "selectedIconPath": "images/tab-schedule-on.png",
         "text": "赛程"
       },
       {
         "pagePath": "pages/rank/rank",
+        "iconPath": "images/tab-rank.png",
+        "selectedIconPath": "images/tab-rank-on.png",
         "text": "排行"
       },
       {
         "pagePath": "pages/mine/mine",
+        "iconPath": "images/tab-mine.png",
+        "selectedIconPath": "images/tab-mine-on.png",
         "text": "我的"
       }
     ]

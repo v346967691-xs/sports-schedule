@@ -2,12 +2,14 @@
 <view class="np">
   <block wx:if="{{!history}}">
     <view class="tabs flex">
+      <image class="arena-photo" src="/images/share-match-basketball.jpg" mode="aspectFill"/>
+      <view class="arena-shade"></view>
       <view class="{{mode==='day'?'active':''}}" data-mode="day" bindtap="switchMode">比赛日预测</view>
       <view class="{{mode==='team'?'active':''}}" data-mode="team" bindtap="switchMode">球队预测</view>
     </view>
     <view class="body">
       <block wx:if="{{mode==='team'}}">
-        <view class="banner" style="background:linear-gradient(115deg,{{team.color || '#183776'}},#14235c)">
+        <view class="banner" style="background:linear-gradient(115deg,{{team.color || '#183776'}},#201833)">
           <image class="arena" src="/images/share-match-basketball.jpg" mode="aspectFill"/>
           <picker range="{{teamNames}}" value="{{teamIndex}}" bindchange="switchTeam">
             <view class="between relative">
@@ -78,7 +80,7 @@
     </view>
   </block>
   <view wx:else class="body">
-    <view class="banner">
+    <view class="banner results">
       <view class="between metrics">
         <view>{{stats.total + stats.pending}}<view class="hint">有效预测</view></view>
         <view>{{stats.hits}}<view class="hint">已命中</view></view>

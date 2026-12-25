@@ -1,3 +1,5 @@
+@import "../schedule/competition-filter.wxss";
+
 /* ---------- 顶部标签区 + 横滑内容区 = 两个独立操作区 ----------
    页面本身不竖滚：标签条固定在顶部，swiper 吃掉剩余高度，每个赛事一屏、
    各自竖滚。这样横滑切赛事时看到的是新榜的第 1 名，不会停在上一屏的位置。
@@ -11,30 +13,6 @@
   overflow: hidden;
 }
 
-.rank-filter-row {
-  flex: none;
-  display: flex;
-  align-items: center;
-  background: #fff;
-  border-bottom: 2rpx solid var(--line);
-}
-
-.chip-bar {
-  flex: 1;
-  min-width: 0;
-  white-space: nowrap;
-  padding: 20rpx 0 18rpx;
-  background: #fff;
-}
-
-.rank-sort-entry {
-  flex: none;
-  padding: 12rpx 20rpx 12rpx 12rpx;
-  color: var(--brand);
-  font-size: 23rpx;
-  font-weight: 600;
-}
-
 .body {
   flex: 1;
   min-height: 0;
@@ -42,156 +20,6 @@
 
 .slide-scroll {
   height: 100%;
-}
-
-.chip-bar .chip {
-  background: var(--bg);
-}
-
-.chip-bar .chip:first-child {
-  margin-left: 24rpx;
-}
-
-.chip-bar .chip:last-child {
-  margin-right: 24rpx;
-}
-
-.comp-sort-mask {
-  position: fixed;
-  z-index: 100;
-  left: 0;
-  right: 0;
-  top: 0;
-  bottom: 0;
-  display: flex;
-  align-items: flex-end;
-  background: rgba(12, 20, 45, 0.48);
-}
-
-.comp-sort-panel {
-  box-sizing: border-box;
-  width: 100%;
-  max-height: 82vh;
-  padding: 28rpx 32rpx calc(24rpx + env(safe-area-inset-bottom));
-  border-radius: 28rpx 28rpx 0 0;
-  background: #fff;
-}
-
-.comp-sort-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 18rpx;
-}
-
-.comp-sort-title {
-  color: var(--text);
-  font-size: 32rpx;
-  font-weight: 700;
-}
-
-.comp-sort-hint {
-  margin-top: 8rpx;
-  color: var(--muted);
-  font-size: 22rpx;
-}
-
-.comp-sort-close {
-  padding: 12rpx 18rpx;
-  color: var(--brand);
-  font-size: 26rpx;
-  font-weight: 600;
-}
-
-.comp-sort-list {
-  height: 52vh;
-}
-
-.comp-sort-item {
-  position: relative;
-  display: flex;
-  align-items: center;
-  min-height: 84rpx;
-  border-bottom: 1rpx solid var(--line);
-  transition: transform 0.08s ease;
-}
-
-.comp-sort-item.dragging {
-  background: #fff;
-  box-shadow: 0 4rpx 18rpx rgba(12, 20, 45, 0.16);
-  transition: none;
-}
-
-.comp-sort-drag-handle {
-  flex: none;
-  width: 40rpx;
-  margin-right: 10rpx;
-  color: var(--muted);
-  font-size: 30rpx;
-  text-align: center;
-}
-
-.comp-sort-pin {
-  flex: none;
-  margin-left: 8rpx;
-  padding: 10rpx 12rpx;
-  border-radius: 10rpx;
-  background: var(--brand-soft);
-  color: var(--brand);
-  font-size: 22rpx;
-  font-weight: 600;
-}
-
-.comp-sort-color {
-  flex: none;
-  width: 14rpx;
-  height: 14rpx;
-  margin-right: 18rpx;
-  border-radius: 50%;
-}
-
-.comp-sort-name {
-  flex: 1;
-  min-width: 0;
-  color: var(--text);
-  font-size: 27rpx;
-}
-
-.comp-sort-category {
-  margin-left: 14rpx;
-  color: var(--muted);
-  font-size: 21rpx;
-}
-
-.comp-sort-arrows {
-  display: flex;
-  align-items: center;
-}
-
-.comp-sort-arrow {
-  width: 64rpx;
-  height: 60rpx;
-  margin-left: 8rpx;
-  border-radius: 12rpx;
-  background: var(--bg);
-  color: var(--brand);
-  font-size: 30rpx;
-  line-height: 60rpx;
-  text-align: center;
-}
-
-.comp-sort-arrow.disabled {
-  color: #c5cad4;
-}
-
-.comp-sort-reset {
-  margin-top: 18rpx;
-  padding: 18rpx;
-  border-radius: 12rpx;
-  background: var(--brand-soft);
-  color: var(--brand);
-  font-size: 25rpx;
-  text-align: center;
 }
 
 /* ------------------------------------------------------------ 档位分段控件
@@ -202,21 +30,23 @@
 .tier-bar {
   flex: none;
   display: flex;
-  padding: 4rpx 24rpx 16rpx;
+  padding: 14rpx 18rpx;
+  border-radius: 0 0 24rpx 24rpx;
   background: #fff;
-  border-bottom: 2rpx solid var(--line);
+  box-shadow: 0 4rpx 14rpx rgba(9,26,64,.06);
 }
 
 .tier-bar .tier {
   flex: 1;
-  margin: 0 6rpx;
+  margin: 0 4rpx;
   padding: 12rpx 0;
   text-align: center;
   font-size: 25rpx;
+  font-weight: 600;
   color: var(--sub);
   background: var(--bg);
-  border-radius: 10rpx;
-  transition: all 0.15s;
+  border-radius: 12rpx;
+  transition: background-color .15s;
 }
 
 .tier-bar .tier.active {
@@ -226,7 +56,7 @@
 }
 
 /* 篮球数据榜：与射手榜同一张表，但没有「场次」列、姓名下也不挂队名 → 行高收紧 */
-.table.scorer.leader .tr {
+.table.scorer.leader .tr:not(.th) {
   height: 76rpx;
 }
 
@@ -234,7 +64,7 @@
    列：# + 球员（队名折行在第二行）+ 数字 + 场次。
    球员列占满剩余宽度：750 - 48(外边距) - 32(内边距) - 52 - 96 - 88 = 434rpx，
    够放「埃尔林·哈兰德」这类六字名再加一条英文原名。 */
-.table.scorer .tr {
+.table.scorer .tr:not(.th) {
   height: 88rpx;
 }
 
@@ -275,13 +105,15 @@
 .th-player,
 .th-val,
 .th-played {
-  font-size: 21rpx;
-  color: var(--muted);
+  font-size: 23rpx;
+  color: inherit;
   font-weight: 600;
 }
 
 .player-name {
   display: flex;
+  font-size: 27rpx;
+  font-weight: 600;
   align-items: baseline;
   overflow: hidden;
   white-space: nowrap;
@@ -315,21 +147,25 @@
 
 .meta {
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
   justify-content: space-between;
-  margin: 24rpx 28rpx 0;
+  margin: 26rpx 26rpx 0;
 }
 
 .meta-main {
-  font-size: 26rpx;
-  font-weight: 600;
-  color: var(--sub);
+  font-size: 29rpx;
+  font-weight: 800;
+  color: #091a40;
 }
 
 .meta-sub {
   font-size: 22rpx;
   color: var(--muted);
 }
+
+.tennis-meta { flex-direction: column; }
+.tennis-meta .meta-sub { margin-top: 4rpx; }
 
 .season-note {
   margin: 6rpx 28rpx 0;
@@ -352,9 +188,9 @@
 .group-name {
   flex: none;
   margin: 0 20rpx;
-  font-size: 24rpx;
+  font-size: 26rpx;
   font-weight: 700;
-  color: var(--sub);
+  color: var(--brand);
 }
 
 /* ------------------------------------------------------------------ 表格
@@ -377,6 +213,7 @@
 
 .tr:last-child {
   border-bottom: none;
+  border-radius: 0 0 var(--radius) var(--radius);
 }
 
 .tr-hover {
@@ -384,10 +221,12 @@
 }
 
 .th {
-  height: 60rpx;
-  background: #f6f7fa;
-  font-size: 21rpx;
-  color: var(--muted);
+  height: 64rpx;
+  background: linear-gradient(108deg,#091a40,#183c71);
+  border-radius: var(--radius) var(--radius) 0 0;
+  border-bottom: none;
+  font-size: 23rpx;
+  color: #e1efff;
   font-weight: 600;
 }
 
@@ -419,15 +258,29 @@
 }
 
 .td.strong {
-  font-weight: 700;
-  color: var(--text);
+  font-weight: 800;
+  color: var(--brand);
 }
 
 .pos-num {
-  font-size: 25rpx;
-  color: var(--muted);
+  display: inline-block;
+  min-width: 36rpx;
+  line-height: 36rpx;
+  border-radius: 10rpx;
+  font-size: 24rpx;
+  font-weight: 700;
+  text-align: center;
+  color: var(--sub);
   font-variant-numeric: tabular-nums;
 }
+
+/* 以实际名次而非行号标注前三，兼容并列及中国选手筛选。 */
+.place-1 { color: #492d00; background: #ffd35c; }
+.place-2 { color: #1b3858; background: #d4e4f7; }
+.place-3 { color: #653314; background: #ffd9bd; }
+
+.th .td { font-size: 23rpx; color: #e1efff; }
+.th .td.strong, .th .th-val { color: #ffd35c; }
 
 .team-name {
   font-size: 27rpx;
@@ -598,6 +451,7 @@
 }
 
 .swiss-team {
+  box-sizing: border-box;
   display: flex;
   align-items: center;
   width: 50%;
@@ -631,15 +485,25 @@
   height: 400px;
 }
 
-.tennis-scope { display:flex; gap:16rpx; padding:12rpx 0 24rpx; }
-.tennis-scope text { padding:12rpx 24rpx; border-radius:24rpx; background:#EEF0F7; color:#697386; font-size:24rpx; }
-.tennis-scope .selected { background:#17255E; color:#fff; }
-.tennis-country { color:#818A9B; font-size:22rpx; margin-top:6rpx; }
-.tennis-warning { color:#A16E17; font-size:24rpx; margin-bottom:20rpx; }
-.tennis-points-delta{font-size:20rpx;color:#7f8da5;line-height:1.5;font-weight:400}
-
-.rank-movement{font-size:20rpx;line-height:26rpx;font-weight:600}.rank-movement.rise{color:#ba4949}.rank-movement.fall{color:#16734c}.rank-movement.flat{color:#909aaa}
-
-.tennis-table .td-pos{flex-direction:column;justify-content:center;align-items:center}.tennis-table .td-pos,.tennis-table .th-pos{width:70rpx}
-
-.tennis-points-delta.rise{color:#ba4949}.tennis-points-delta.fall{color:#16734c}
+.tennis-scope { display: flex; margin: 16rpx 24rpx; }
+.tennis-scope text {
+  flex: 1;
+  padding: 12rpx 0;
+  text-align: center;
+  border-radius: 14rpx;
+  background: #fff;
+  color: var(--sub);
+  font-size: 25rpx;
+  font-weight: 600;
+}
+.tennis-scope text + text { margin-left: 14rpx; }
+.tennis-scope .selected { background: var(--brand); color: #fff; }
+.tennis-country { color: var(--muted); font-size: 22rpx; margin-top: 4rpx; }
+.tennis-warning { color: #865300; font-size: 24rpx; margin: 12rpx 24rpx; }
+.tennis-points-delta { font-size: 20rpx; color: var(--muted); line-height: 1.5; font-weight: 400; }
+.rank-movement { font-size: 20rpx; line-height: 26rpx; font-weight: 600; }
+.rank-movement.flat { color: var(--muted); }
+.tennis-table .td-pos { flex-direction: column; justify-content: center; align-items: center; }
+.tennis-table .td-pos, .tennis-table .th-pos { width: 70rpx; }
+.rank-movement.rise, .tennis-points-delta.rise { color: #ba4949; }
+.rank-movement.fall, .tennis-points-delta.fall { color: #16734c; }

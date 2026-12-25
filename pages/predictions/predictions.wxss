@@ -3,15 +3,18 @@
 .np view{box-sizing:border-box}
 .flex,.between{display:flex;align-items:center}
 .between{justify-content:space-between}
-.tabs{height:96rpx;justify-content:center;gap:100rpx;background:linear-gradient(120deg,#14235c,#1c397c);color:#bfcef0;font-size:31rpx}
+.tabs{position:relative;overflow:hidden;height:112rpx;justify-content:center;gap:100rpx;background:var(--night);color:#e3efff;font-size:31rpx}
+.tabs > view { position:relative; }
+.tabs .arena-shade{position:absolute;background:linear-gradient(0deg,rgba(9,26,64,.76),#091a40)}
 .active{color:white;font-weight:700;position:relative}
-.active:after{content:'';position:absolute;bottom:-18rpx;left:25%;width:50%;height:6rpx;border-radius:8rpx;background:#ffcf56}
+.active:after{content:'';position:absolute;bottom:-18rpx;left:25%;width:50%;height:6rpx;border-radius:8rpx;background:var(--gold)}
 .body{padding:26rpx 26rpx calc(210rpx + env(safe-area-inset-bottom))}
-.banner{padding:30rpx;border-radius:30rpx;background:linear-gradient(120deg,#14235c,#254898);color:white;position:relative;overflow:hidden}
-.arena{position:absolute;top:0;left:0;width:100%;height:100%;opacity:.24}
+.banner{padding:30rpx;border-radius:30rpx;background:linear-gradient(120deg,#071f30,#11465a);color:white;position:relative;overflow:hidden}
+.banner picker{position:relative;display:block}
+.arena{position:absolute;top:0;left:0;width:100%;height:100%;opacity:.24;pointer-events:none}
 .relative{position:relative}
 .name{font-size:33rpx;font-weight:bold}
-.hint,.note,.prev,.previous{font-size:23rpx;color:#72829b;font-weight:400}
+.hint,.note,.prev,.previous{font-size:23rpx;color:var(--muted);font-weight:400}
 .prev{font-size:19rpx}
 .banner .hint{color:#e7edff}
 .badge{flex:none;display:flex;align-items:center;justify-content:center;width:60rpx;height:60rpx;color:white;border-radius:50%;font:italic bold 21rpx Arial;box-shadow:inset 0 0 0 4rpx #ffffff50;border:2rpx solid #ffffff80;margin-right:10rpx;text-shadow:0 1rpx 4rpx #0007}
@@ -24,14 +27,14 @@
 .tools{height:106rpx;font-weight:600}
 .pill,.date,.option{border-radius:16rpx;background:white;color:#5c6c86;font-size:25rpx;padding:16rpx 22rpx;margin-right:10rpx;font-weight:500}
 .link,.more{color:#2451b6;font-size:26rpx;margin-left:auto;font-weight:600;padding:12rpx 0}
-.sheet,.game{background:white;border-radius:26rpx;padding:0 22rpx;box-shadow:0 5rpx 22rpx #15255c07}
+.sheet,.game{background:white;border-radius:26rpx;padding:0 22rpx;box-shadow:0 5rpx 22rpx rgba(14,42,86,.07)}
 .fixture{height:134rpx;border-bottom:1rpx solid #edf0f6}
 .fixture:last-child{border:none}
 .when{width:116rpx;font-weight:600}.loc{margin-right:12rpx}
 .opp,.side{font-size:29rpx;font-weight:bold}
 .pair{margin-left:auto;gap:10rpx}
 .option{background:#f1f4f9;font-weight:bold;text-align:center;font-size:29rpx;width:80rpx;margin:0;padding:15rpx 0}
-.sel{background:#2453bb;color:white;font-weight:600}.loss{background:#495976;color:white}
+.sel{background:#163d87;color:white;font-weight:600}.loss{background:#495976;color:white}
 .note{text-align:center;margin-top:18rpx}.more{text-align:center;margin-top:10rpx}
 .days{white-space:nowrap;width:100%}
 .date{flex:none;width:104rpx;text-align:center;padding:12rpx 0}
@@ -45,7 +48,7 @@
 .previous{width:100%;padding-top:10rpx;text-align:center}
 .dock{padding:26rpx 28rpx calc(28rpx + env(safe-area-inset-bottom));position:fixed;bottom:0;left:0;right:0;box-shadow:0 -6rpx 22rpx #163c7910;background:white;font-weight:600}
 .np button{display:flex;justify-content:center;align-items:center;font-weight:bold;font-size:28rpx;border-radius:50rpx;background:#edf2ff;color:#214ba9;padding:0 29rpx;margin:0 0 0 10rpx;width:auto;height:86rpx;line-height:1.2}
-.np button:after{border:none}.np .primary{background:#224fb8;color:white}.np button[disabled]{opacity:.5}
+.np button:after{border:none}.np .primary{background:linear-gradient(115deg,#143577,#205ecb);color:white}.np button[disabled]{opacity:.5}
 .metrics{text-align:center;font:bold 51rpx Arial;margin-bottom:26rpx}
 .metrics>view{flex:1}.metrics .hint{margin-top:12rpx}
 .record{margin-bottom:20rpx;padding:20rpx 25rpx;font-size:27rpx}
@@ -53,3 +56,10 @@
 .record .hint{margin:7rpx 0 14rpx}
 .record button{margin:12rpx 0;width:48%}
 .hit{color:#077e64}.miss{color:#bd483b}
+
+.results .yellow { color: #58e8cb; }
+.results .hint { color: #b4d5db; }
+.banner .metrics > view + view { border-left: 1rpx solid rgba(180,213,219,.25); }
+.date.sel { background: var(--brand); box-shadow: inset 0 -5rpx var(--gold); }
+.option.sel { background: #ffd35c; color: #201833; }
+.banner { box-shadow: var(--card-shadow); }

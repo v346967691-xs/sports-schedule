@@ -1,21 +1,30 @@
-.worlds-hero { margin: 24rpx; padding: 32rpx; border-radius: 24rpx; color: #fff; background: linear-gradient(135deg, #14235c, #394266); }
-.worlds-kicker { color: #e4c577; font-size: 24rpx; }
-.worlds-title { font-size: 50rpx; font-weight: 800; margin: 8rpx 0; }
-.worlds-sub { font-size: 24rpx; opacity: .8; }
-.worlds-brief { padding-top: 24rpx; margin-top: 24rpx; border-top: 1rpx solid rgba(255,255,255,.2); font-size: 26rpx; }
+.worlds-hero {
+  position: relative;
+  overflow: hidden;
+  padding: 34rpx 32rpx 38rpx;
+  border-radius: 0 0 32rpx 32rpx;
+  color: #fff;
+  background: #091a40;
+}
+
+.worlds-kicker, .worlds-title, .worlds-sub, .worlds-brief { position: relative; }
+.worlds-kicker { color: #ffd35c; font-size: 24rpx; letter-spacing: 3rpx; font-weight: 700; }
+.worlds-title { font-size: 58rpx; line-height: 1.25; font-weight: 800; margin: 8rpx 0; }
+.worlds-sub { font-size: 24rpx; color: #c2d5f6; }
+.worlds-brief { padding-top: 24rpx; margin-top: 24rpx; border-top: 1rpx solid rgba(255,255,255,.2); font-size: 26rpx; color: #e7f3ff; font-weight: 600; }
 .worlds-filters { display: flex; padding: 0 24rpx; }
 .worlds-filter { margin-right: 16rpx; padding: 14rpx 26rpx; border-radius: 30rpx; background: #fff; color: var(--muted); font-size: 26rpx; }
-.worlds-filter.active { background: var(--brand); color: #fff; }
-.worlds-next, .worlds-section { margin: 24rpx; padding: 24rpx; border-radius: 20rpx; background: #fff; }
-.worlds-next { border: 2rpx solid #c9ac65; }
-.worlds-section-title { font-size: 28rpx; font-weight: 700; margin-bottom: 16rpx; }
+.worlds-filter.active { background: #091a40; color: #ffd35c; font-weight: 700; }
+.worlds-next, .worlds-section { margin: 24rpx; padding: 24rpx; border-radius: 24rpx; background: #fff; box-shadow: 0 6rpx 20rpx rgba(17,48,94,.06); }
+.worlds-next { border-left: 8rpx solid #ffd35c; }
+.worlds-section-title { color: var(--brand); font-size: 31rpx; font-weight: 800; margin-bottom: 16rpx; }
 .worlds-next-teams { font-size: 32rpx; font-weight: 700; margin-bottom: 12rpx; }
 .worlds-date { font-size: 22rpx; color: var(--muted); line-height: 1.8; }
 .worlds-match { border-top: 1rpx solid var(--line); padding: 22rpx 0; }
 .worlds-match-head { display: flex; justify-content: space-between; color: var(--muted); font-size: 22rpx; }
 .worlds-match-teams { display: flex; justify-content: space-between; align-items: center; font-size: 28rpx; font-weight: 600; margin: 16rpx 0 8rpx; }
 .worlds-match-teams > text { flex: 1; text-align: center; }
-.worlds-score { flex: none !important; width: 150rpx; color: var(--brand); }
+.worlds-score { flex: none !important; width: 150rpx; font-weight: 800; font-size: 34rpx; font-variant-numeric: tabular-nums; color: var(--brand); }
 .worlds-note { margin: 20rpx 24rpx; font-size: 22rpx; line-height: 1.7; color: var(--muted); }
 .worlds-section .worlds-note { margin: 0 0 20rpx; }
 .worlds-manage { margin-top: 20rpx; color: var(--brand); }
@@ -82,7 +91,7 @@
 /* 一条连线线段。位置和长度全部由 bracket.js 算好，这里只负责画出来 */
 .ko-seg {
   position: absolute;
-  background: var(--line);
+  background: #adc4e4;
 }
 
 .ko-node {

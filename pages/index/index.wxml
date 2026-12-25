@@ -1,7 +1,9 @@
 <view class="page">
   <view class="brief-entry" wx:if="{{brief}}" bindtap="goBrief" hover-class="brief-entry-hover">
+    <image class="arena-photo" src="/images/share-match-football.jpg" mode="aspectFill"/>
+    <view class="arena-shade"></view>
     <view class="be-head">
-      <view class="be-kicker">闪现快报</view>
+      <view class="be-kicker"><image class="flash" src="/images/flash.png" mode="aspectFit"/>闪现快报</view>
       <view class="be-when" wx:if="{{brief.pubText}}">{{brief.pubText}} · {{brief.kindZh}}</view>
     </view>
     <view class="be-title">{{brief.tip}}</view>
@@ -11,6 +13,7 @@
   <!-- 搜索入口。搜索是独立页面，这里只是一个「长得像输入框」的入口，
        点了才跳过去（不在这里做实时搜索：本地索引虽然快，但首页要保持首屏轻） -->
   <view class="search-entry" bindtap="goSearch" hover-class="search-entry-hover">
+    <view class="search-glass"></view>
     <view class="se-ph">搜索球队 / 赛事，如 阿森纳、英超、T1</view>
     <view class="se-go">搜索</view>
   </view>
@@ -59,7 +62,7 @@
 
   <view class="section" wx:if="{{liveMatches.length}}">
     <view class="section-head">
-      <view class="section-title">正在进行</view>
+      <view class="section-title">正在进行<text class="live-count">{{liveMatches.length}}</text></view>
     </view>
     <view class="mc" wx:for="{{liveMatches}}" wx:key="id" data-id="{{item.id}}" bindtap="goDetail" hover-class="mc-hover">
       <view class="mc-head">

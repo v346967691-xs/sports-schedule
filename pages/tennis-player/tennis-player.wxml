@@ -2,10 +2,12 @@
   <view class="empty" wx:if="{{error}}">{{error}}</view>
   <block wx:else>
     <view class="athlete-hero">
+      <image class="arena-photo" mode="aspectFill" src="/images/share-match-tennis.jpg" aria-hidden="true"/>
+      <view class="arena-shade"></view>
       <view class="athlete-heading"><image wx:if="{{photo}}" src="{{photo}}" mode="aspectFill" binderror="onPhotoError" class="portrait"/>
         <view class="athlete-heading-text"><view class="athlete-tour"><image class="sport-icon" src="/images/sport-tennis-white.png" mode="aspectFit"/>{{comp === 'atp' ? 'ATP' : 'WTA'}} · 单打</view><view class="athlete-name">{{name}}</view><view class="athlete-en">{{enName}}</view></view>
       </view>
-      <view class="athlete-follow" bindtap="onFollow">{{followed ? '已关注选手' : '+ 关注选手'}}</view>
+      <view class="athlete-follow {{followed ? 'on' : ''}}" bindtap="onFollow">{{followed ? '已关注选手' : '+ 关注选手'}}</view>
     </view>
     <view class="athlete-section">
       <view class="athlete-section-title">实时积分</view>

@@ -1,47 +1,15 @@
-.hero {
-  position: relative;
-  padding: 40rpx 32rpx 48rpx;
-  color: #fff;
-  border-bottom-left-radius: 40rpx;
-  border-bottom-right-radius: 40rpx;
-  overflow: hidden;
-}
+.hero { position: relative; overflow: hidden; padding: 42rpx 32rpx 68rpx; color: #fff; background: #091a40; border-radius: 0 0 32rpx 32rpx; }
 
-/* 🔴 纯装饰，见 app.wxss 的同名规则注释：
-   伪元素绘制在 .follow-btn 之后且同为 absolute → 落在圆里的「+ 关注」会被它吃掉点击
-   （命中目标是 .hero，而 .hero 是按钮的祖先，bindtap 不会触发）。
-   这个按钮从 f045132 引入起就一直是点不动的，2026-10-11 才定位到。 */
-.hero::after {
-  content: '';
-  position: absolute;
-  right: -90rpx;
-  top: -80rpx;
-  width: 300rpx;
-  height: 300rpx;
-  border-radius: 50%;
-  background: rgba(255, 255, 255, 0.08);
-  pointer-events: none;
-}
+.hero::after { content: ''; position: absolute; right: -92rpx; top: -158rpx; width: 332rpx; height: 332rpx; border-radius: 50%; background: transparent; border: 2rpx solid rgba(170,215,255,.28); pointer-events: none; }
 
 .hero-top {
+  padding-right: 174rpx;
   position: relative;
   display: flex;
   align-items: center;
 }
 
-.avatar {
-  flex: none;
-  width: 96rpx;
-  height: 96rpx;
-  margin-right: 24rpx;
-  border-radius: 24rpx;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 30rpx;
-  font-weight: 800;
-  letter-spacing: 1rpx;
-}
+.avatar { flex: none; display: flex; align-items: center; justify-content: center; width: 102rpx; height: 102rpx; margin-right: 24rpx; border-radius: 50%; background: #10264c; border: 4rpx solid; box-shadow: 0 0 0 3rpx #fff; font-size: 30rpx; font-weight: 800; color: #fff; }
 
 .hero-id {
   flex: 1;
@@ -57,36 +25,18 @@
   text-overflow: ellipsis;
 }
 
-.hero-comp {
-  margin-top: 8rpx;
-  font-size: 24rpx;
-  color: rgba(255, 255, 255, 0.75);
-}
+.hero-comp { margin-top: 8rpx; font-size: 24rpx; font-weight: 600; color: #aad7ff; }
 
-.follow-btn {
-  position: absolute;
-  right: 32rpx;
-  bottom: 44rpx;
-  padding: 12rpx 34rpx;
-  border-radius: 999rpx;
-  border: 2rpx solid rgba(255, 255, 255, 0.85);
-  font-size: 26rpx;
-  font-weight: 600;
-  color: #fff;
-  background: rgba(255, 255, 255, 0.12);
-}
+.follow-btn { position: absolute; right: 32rpx; bottom: 86rpx; padding: 14rpx 30rpx; border-radius: 18rpx; font-size: 26rpx; font-weight: 700; color: #091a40; background: #ffd35c; }
 
-.follow-btn.on {
-  background: #fff;
-  color: var(--brand);
-  border-color: #fff;
-}
+.follow-btn.on { background: #e5efff; color: var(--brand); }
 
 /* ------------------------------------------------------------------ 概览 */
 
 .stat-row {
   display: flex;
-  margin: -26rpx 24rpx 0;
+  margin: -34rpx 24rpx 0;
+  font-variant-numeric: tabular-nums;
   position: relative;
   z-index: 2;
 }
@@ -117,11 +67,7 @@
   color: var(--sub);
 }
 
-.stat-go {
-  margin-top: 12rpx;
-  font-size: 22rpx;
-  color: var(--brand);
-}
+.stat-go { margin-top: 12rpx; font-size: 23rpx; color: #205cb5; font-weight: 600; }
 
 .stat-go.muted {
   color: var(--muted);
@@ -241,6 +187,7 @@
 /* ------------------------------------------------------------------ 球队名单 */
 
 .rp-head {
+  background: var(--brand-soft);
   padding: 18rpx 28rpx;
   border-bottom: 2rpx solid var(--line);
   font-size: 22rpx;

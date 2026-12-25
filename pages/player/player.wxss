@@ -1,26 +1,8 @@
 /* 球员详情页 —— 样式与 pages/team 同源，hero / card / empty 体系直接复用 */
 
-.hero {
-  position: relative;
-  padding: 40rpx 32rpx 48rpx;
-  color: #fff;
-  border-bottom-left-radius: 40rpx;
-  border-bottom-right-radius: 40rpx;
-  overflow: hidden;
-}
+.hero { position: relative; overflow: hidden; padding: 44rpx 32rpx; color: #fff; background: #091a40; border-radius: 0 0 32rpx 32rpx; }
 
-.hero::after {
-  content: '';
-  position: absolute;
-  right: -90rpx;
-  top: -80rpx;
-  width: 300rpx;
-  height: 300rpx;
-  border-radius: 50%;
-  background: rgba(255, 255, 255, 0.08);
-  /* 纯装饰，绝不吃点击（同 app.wxss 的说明） */
-  pointer-events: none;
-}
+.hero::after { content: ''; position: absolute; right: -92rpx; top: -158rpx; width: 332rpx; height: 332rpx; border-radius: 50%; background: transparent; border: 2rpx solid rgba(170,215,255,.28); pointer-events: none; }
 
 .hero-top {
   position: relative;
@@ -28,19 +10,7 @@
   align-items: center;
 }
 
-.avatar {
-  flex: none;
-  width: 96rpx;
-  height: 96rpx;
-  margin-right: 24rpx;
-  border-radius: 24rpx;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 32rpx;
-  font-weight: 800;
-  background: rgba(255, 255, 255, 0.18);
-}
+.avatar { flex: none; display: flex; align-items: center; justify-content: center; width: 102rpx; height: 102rpx; margin-right: 24rpx; border-radius: 50%; background: #10264c; border: 4rpx solid; box-shadow: 0 0 0 3rpx #fff; font-size: 30rpx; font-weight: 800; color: #fff; }
 
 .hero-id {
   flex: 1;
@@ -65,11 +35,7 @@
   text-overflow: ellipsis;
 }
 
-.hero-comp {
-  margin-top: 4rpx;
-  font-size: 22rpx;
-  opacity: 0.72;
-}
+.hero-comp { margin-top: 8rpx; font-size: 24rpx; font-weight: 600; color: #aad7ff; }
 
 /* ------------------------------------------------------------------ 档案 */
 
@@ -91,6 +57,8 @@
 }
 
 .pf-v {
+  color: var(--brand);
+  text-align: right;
   flex: 1;
   min-width: 0;
   font-size: 28rpx;
@@ -110,6 +78,8 @@
 }
 
 .st-num {
+  color: var(--brand);
+  font-variant-numeric: tabular-nums;
   font-size: 40rpx;
   font-weight: 800;
   line-height: 1.2;
@@ -138,9 +108,9 @@
   text-align: center;
   font-size: 28rpx;
   font-weight: 600;
-  color: var(--sub);
+  color: #fff;
   border-radius: 20rpx;
-  background: var(--card);
+  background: var(--brand);
 }
 
 /* 离屏 canvas：只用于转发前绘制分享卡，移出屏幕而不是 display:none */

@@ -8,9 +8,11 @@
   </view>
 
   <block wx:if="{{!loadError}}">
-    <view class="hero" style="background: linear-gradient(135deg, {{accent}} 0%, #14235c 100%);">
+    <view class="hero">
+      <image class="arena-photo" mode="aspectFill" src="/images/share-match-{{comp === 'nba' || comp === 'cba' ? 'basketball' : 'football'}}.jpg" aria-hidden="true"/>
+      <view class="arena-shade"></view>
       <view class="hero-top">
-        <view class="avatar" style="background: rgba(255,255,255,0.18);">{{jersey || '·'}}</view>
+        <view class="avatar" style="border-color:{{accent}}">{{jersey || '·'}}</view>
         <view class="hero-id">
           <view class="hero-name">{{name}}</view>
           <view class="hero-sub">

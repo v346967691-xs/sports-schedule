@@ -1,29 +1,32 @@
-/* 日报版式：尽量贴近传统纸媒的排版语言 —— 报头、双分隔线、栏线、留白 */
+/* 日报保留报头和分栏节奏，正文与数据卡分层。 */
 
 .paper {
   min-height: 100vh;
-  background: #fbf9f5;
-  padding: 0 32rpx 80rpx;
-  color: #1b1b1b;
+  background: var(--bg);
+  padding: 0 24rpx 80rpx;
+  box-sizing: border-box;
+  color: #101e39;
 }
 
 /* ── 报头 ── */
 .masthead {
-  padding: 36rpx 0 20rpx;
-  text-align: center;
+  margin: 0 -24rpx;
+  padding: 38rpx 32rpx 36rpx;
+  background: linear-gradient(123deg, #091a40 44%, #153a77 78%, #205397);
+  border-radius: 0 0 32rpx 32rpx;
 }
 .mast-title {
-  font-size: 46rpx;
-  font-weight: 700;
-  letter-spacing: 6rpx;
-  color: #14235c;
+  font-size: 50rpx;
+  font-weight: 800;
+  letter-spacing: 3rpx;
+  color: #fff;
 }
 /* 2026-09-30 用户定：分享按钮放标题右侧，紧凑小按钮 */
 .mast-title-row {
   position: relative;
   display: flex;
   align-items: center;
-  justify-content: center;
+  justify-content: flex-start;
 }
 .mast-title-row .brief-share {
   position: absolute;
@@ -42,19 +45,14 @@
   font-size: 24rpx;
   color: #fff;
   background: #14235c;
-  border: 2rpx solid #14235c;
+  border: 2rpx solid #aad7ff;
   border-radius: 10rpx;
   box-sizing: border-box;
 }
 .rule-double {
-  margin: 18rpx 0 10rpx;
-  border-top: 4rpx solid #14235c;
-  border-bottom: 1rpx solid #14235c;
-  height: 6rpx;
-}
-.rule {
-  border-top: 1rpx solid #14235c;
-  margin-top: 14rpx;
+  margin: 18rpx 0;
+  height: 4rpx;
+  background: linear-gradient(90deg, #ffd35c 0%, #ffd35c 13%, rgba(170,215,255,.48) 13%, rgba(170,215,255,.12));
 }
 
 /* 页面内分享按钮（open-type=share）：重置微信 button 默认样式 */
@@ -63,7 +61,7 @@
 }
 .mast-meta {
   font-size: 24rpx;
-  color: #6b7280;
+  color: #c2d5f6;
   letter-spacing: 1rpx;
 }
 
@@ -81,7 +79,7 @@
   align-items: center;
   justify-content: space-between;
   padding: 20rpx 0;
-  border-bottom: 1rpx solid #e3ded4;
+  border-bottom: 1rpx solid var(--line);
 }
 .pager-btn {
   font-size: 26rpx;
@@ -99,36 +97,42 @@
 }
 .pager-pos {
   font-size: 24rpx;
-  color: #8a8579;
+  color: var(--sub);
 }
 
 /* ── 栏目标签 ── */
 .kicker {
-  margin: 40rpx 0 18rpx;
-  font-size: 24rpx;
+  margin: 30rpx 0 18rpx;
+  font-size: 30rpx;
   letter-spacing: 4rpx;
   color: #14235c;
-  border-left: 8rpx solid #14235c;
+  border-left: 8rpx solid #3272cd;
+  font-weight: 800;
   padding-left: 16rpx;
 }
 
 /* ── 头条 ── */
+.headline, .briefs, .pv-item {
+  border-radius: 24rpx;
+  background: #fff;
+  box-shadow: 0 6rpx 20rpx rgba(17,48,94,.06);
+}
 .headline {
-  padding: 4rpx 0 8rpx;
+  padding: 28rpx;
 }
 .hl-title {
-  font-size: 44rpx;
+  font-size: 40rpx;
   line-height: 1.35;
   font-weight: 700;
-  color: #14161a;
+  color: #101e39;
   margin-bottom: 20rpx;
 }
 .hl-lead {
   font-size: 30rpx;
   line-height: 1.7;
-  color: #3b3f45;
+  color: var(--sub);
   padding-bottom: 20rpx;
-  border-bottom: 1rpx dashed #ddd7cb;
+  border-bottom: 1rpx dashed var(--line);
 }
 .hl-body {
   padding-top: 18rpx;
@@ -136,7 +140,7 @@
 .para {
   font-size: 28rpx;
   line-height: 1.9;
-  color: #2b2f36;
+  color: #101e39;
   margin-bottom: 12rpx;
   text-align: justify;
 }
@@ -144,8 +148,9 @@
 /* ── 数据栏 ── */
 .factbox {
   margin-top: 28rpx;
-  border: 1rpx solid #cfc8ba;
-  background: #f4f1ea;
+  border: 1rpx solid var(--line);
+  background: linear-gradient(130deg, #091a40, #164379);
+  border-radius: 18rpx;
   padding: 18rpx 22rpx;
 }
 .fb-row {
@@ -156,50 +161,53 @@
   padding: 8rpx 0;
 }
 .fb-head {
-  border-bottom: 1rpx solid #cfc8ba;
+  border-bottom: 1rpx solid rgba(170,215,255,.32);
   padding-bottom: 14rpx;
   margin-bottom: 8rpx;
 }
 .fb-team {
   flex: 1;
-  color: #2b2f36;
+  min-width: 0;
+  font-weight: 700;
+  color: #fff;
 }
 .fb-team.right {
   text-align: right;
 }
 .fb-score {
   font-size: 34rpx;
+  font-variant-numeric: tabular-nums;
   font-weight: 700;
-  color: #14235c;
+  color: #ffd35c;
   padding: 0 20rpx;
 }
 .fb-k {
-  color: #8a8579;
+  color: #aad7ff;
 }
 .fb-v {
-  color: #2b2f36;
+  color: #fff;
 }
 
 /* ── 简讯 ── */
 .briefs {
-  border-top: 1rpx solid #e3ded4;
+  padding: 0 24rpx;
 }
 .brief-item {
   display: flex;
   align-items: center;
   justify-content: space-between;
   padding: 22rpx 0;
-  border-bottom: 1rpx solid #eae5db;
+  border-bottom: 1rpx solid var(--line);
 }
 .bf-line {
   font-size: 27rpx;
-  color: #2b2f36;
+  color: #101e39;
   flex: 1;
 }
 .bf-tag {
   font-size: 22rpx;
-  color: #8a8579;
-  border: 1rpx solid #d8d2c6;
+  color: var(--sub);
+  border: 1rpx solid var(--line);
   border-radius: 6rpx;
   padding: 4rpx 12rpx;
   margin-left: 16rpx;
@@ -209,7 +217,7 @@
 .pv-intro {
   font-size: 27rpx;
   line-height: 1.8;
-  color: #4b5057;
+  color: var(--sub);
   margin-bottom: 12rpx;
 }
 .pv-gtitle {
@@ -219,9 +227,7 @@
   color: #14235c;
 }
 .pv-item {
-  background: #fff;
-  border: 1rpx solid #e6e1d6;
-  border-radius: 10rpx;
+  border: 1rpx solid var(--line);
   padding: 22rpx 24rpx;
   margin-bottom: 16rpx;
 }
@@ -232,16 +238,18 @@
   margin-bottom: 10rpx;
 }
 .pv-time {
+  font-weight: 700;
   font-size: 24rpx;
-  color: #8a8579;
+  color: var(--sub);
 }
 .pv-comp {
   font-size: 23rpx;
   color: #14235c;
 }
 .pv-teams {
+  font-weight: 700;
   font-size: 31rpx;
-  color: #1b1b1b;
+  color: #101e39;
   margin-bottom: 12rpx;
 }
 .pv-foot {
@@ -251,11 +259,13 @@
 }
 .pv-why {
   font-size: 23rpx;
-  color: #6b7280;
+  color: var(--sub);
 }
 .pv-rel {
+  flex: none;
+  margin-left: 14rpx;
   font-size: 23rpx;
-  color: #a09a8e;
+  color: var(--sub);
 }
 
 /* ── 状态 ── */
@@ -264,7 +274,7 @@
   padding: 80rpx 0;
   text-align: center;
   font-size: 27rpx;
-  color: #8a8579;
+  color: var(--sub);
 }
 
 /* ── AI 标识：合规要求，一行极简 ── */
@@ -272,7 +282,7 @@
   margin-top: 40rpx;
   text-align: center;
   font-size: 22rpx;
-  color: #a09a8e;
+  color: var(--sub);
 }
 
 /* 离屏 canvas：只用于转发前绘制分享卡，移出屏幕而不是 display:none */

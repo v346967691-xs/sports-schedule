@@ -1,6 +1,7 @@
 <view class="page search">
   <view class="s-bar">
     <view class="s-box">
+      <view class="search-glass"></view>
       <input
         class="s-input"
         placeholder="搜球队 / 赛事，如 阿森纳、英超、T1"

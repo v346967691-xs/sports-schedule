@@ -1,0 +1,194 @@
+/* 赛程和排行共用赛事筛选、排序面板，两个页面使用同一套赛事顺序。 */
+.competition-filter-row,
+.rank-filter-row {
+  display: flex;
+  flex: none;
+  align-items: center;
+  background: linear-gradient(112deg, #091a40 20%, #17396c 100%);
+}
+.competition-filter-row .competition-chip-scroll,
+.rank-filter-row .chip-bar {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  padding: 20rpx 0;
+  background: transparent;
+  border: none;
+}
+.competition-filter-row .chip-row,
+.rank-filter-row .chip-row {
+  display: inline-flex;
+  align-items: center;
+  padding: 0 24rpx;
+}
+.rank-filter-row .chip-bar .chip:first-child { margin-left: 0; }
+.rank-filter-row .chip-bar .chip:last-child,
+.competition-filter-row .chip:last-child { margin-right: 0; }
+.competition-filter-row .chip,
+.rank-filter-row .chip-bar .chip {
+  display: inline-flex;
+  align-items: center;
+  margin-right: 14rpx;
+  padding: 10rpx 23rpx;
+  font-size: 26rpx;
+  font-weight: 600;
+  color: #e1eeff;
+  background: rgba(167, 212, 255, .10);
+  border: 2rpx solid rgba(167, 212, 255, .19);
+  border-radius: 15rpx;
+}
+.competition-filter-row .chip.active,
+.rank-filter-row .chip-bar .chip.active {
+  color: #091a40;
+  background: linear-gradient(115deg, #ffe594, #ffd35c);
+  border-color: #ffe28b;
+  font-weight: 700;
+}
+.comp-sort-entry,
+.rank-sort-entry {
+  flex: none;
+  padding: 12rpx 24rpx;
+  border-left: 2rpx solid rgba(170, 215, 255, .25);
+  color: #c9e6ff;
+  font-size: 24rpx;
+  font-weight: 600;
+}
+.comp-sort-mask {
+  position: fixed;
+  z-index: 100;
+  left: 0;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  display: flex;
+  align-items: flex-end;
+  background: rgba(9, 26, 64, 0.58);
+}
+
+.comp-sort-panel {
+  box-sizing: border-box;
+  width: 100%;
+  max-height: 82vh;
+  padding: 28rpx 32rpx calc(24rpx + env(safe-area-inset-bottom));
+  border-radius: 36rpx 36rpx 0 0;
+  background: #fff;
+}
+
+.comp-sort-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 18rpx;
+}
+
+.comp-sort-title {
+  color: var(--text);
+  font-size: 32rpx;
+  font-weight: 700;
+}
+
+.comp-sort-hint {
+  margin-top: 8rpx;
+  color: var(--muted);
+  font-size: 22rpx;
+}
+
+.comp-sort-close {
+  padding: 12rpx 28rpx;
+  background: var(--brand);
+  color: #fff;
+  border-radius: 14rpx;
+  font-size: 26rpx;
+  font-weight: 700;
+}
+
+.comp-sort-list {
+  height: 52vh;
+}
+
+.comp-sort-item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-height: 84rpx;
+  border-bottom: 1rpx solid var(--line);
+  transition: transform 0.08s ease;
+}
+
+.comp-sort-item.dragging {
+  background: #fff;
+  box-shadow: 0 4rpx 18rpx rgba(12, 20, 45, 0.16);
+  transition: none;
+}
+
+.comp-sort-drag-handle {
+  flex: none;
+  width: 40rpx;
+  margin-right: 10rpx;
+  color: var(--muted);
+  font-size: 30rpx;
+  text-align: center;
+}
+
+.comp-sort-pin {
+  flex: none;
+  margin-left: 8rpx;
+  padding: 10rpx 12rpx;
+  border-radius: 10rpx;
+  background: var(--brand-soft);
+  color: var(--brand);
+  font-size: 22rpx;
+  font-weight: 600;
+}
+
+.comp-sort-color {
+  flex: none;
+  width: 14rpx;
+  height: 14rpx;
+  margin-right: 18rpx;
+  border-radius: 50%;
+}
+
+.comp-sort-name {
+  flex: 1;
+  min-width: 0;
+  color: var(--text);
+  font-size: 27rpx;
+}
+
+.comp-sort-category {
+  margin-left: 14rpx;
+  color: var(--muted);
+  font-size: 21rpx;
+}
+
+.comp-sort-arrows {
+  display: flex;
+  align-items: center;
+}
+
+.comp-sort-arrow {
+  width: 64rpx;
+  height: 60rpx;
+  margin-left: 8rpx;
+  border-radius: 12rpx;
+  background: var(--bg);
+  color: var(--brand);
+  font-size: 30rpx;
+  line-height: 60rpx;
+  text-align: center;
+}
+
+.comp-sort-arrow.disabled {
+  color: #c5cad4;
+}
+
+.comp-sort-reset {
+  margin-top: 18rpx;
+  padding: 18rpx;
+  border-radius: 12rpx;
+  background: var(--brand-soft);
+  color: var(--brand);
+  font-size: 25rpx;
+  text-align: center;
+}

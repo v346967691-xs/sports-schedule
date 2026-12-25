@@ -17,7 +17,6 @@
       <text wx:if="{{cur}}">{{pubText}}　{{cur.kindZh}}</text>
       <text wx:else>每日 06:00 / 21:00 出报</text>
     </view>
-    <view class="rule"></view>
   </view>
 
   <!-- 期次翻阅 -->

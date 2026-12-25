@@ -1,8 +1,8 @@
 .hero {
   display: flex;
   align-items: center;
-  padding: 40rpx 36rpx 44rpx;
-  background: linear-gradient(135deg, #14235c 0%, #26377e 55%, #3b4ea8 100%);
+  padding: 36rpx 34rpx 42rpx;
+  background: linear-gradient(110deg,#091a40 12%,#123268 75%,#195397);
   color: #fff;
   border-bottom-left-radius: 36rpx;
   border-bottom-right-radius: 36rpx;
@@ -14,10 +14,14 @@
   height: 110rpx;
   margin-right: 26rpx;
   border-radius: 50%;
-  background: rgba(255, 255, 255, 0.16);
+  background: linear-gradient(140deg,#295aab,#0c2049);
   line-height: 110rpx;
   text-align: center;
   font-size: 52rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: inset 0 0 0 3rpx #5489d5, 0 6rpx 18rpx #071a3c;
 }
 
 .user-name {
@@ -28,15 +32,15 @@
 .user-desc {
   margin-top: 8rpx;
   font-size: 23rpx;
-  color: rgba(255, 255, 255, 0.7);
+  color: #c2d5f6;
   line-height: 1.5;
 }
 
 .login-card {
-  padding: 28rpx;
+  padding: 0;
   background: #fff;
   border-radius: 20rpx;
-  box-shadow: 0 2rpx 12rpx rgba(16, 24, 40, 0.05);
+  box-shadow: none;
 }
 
 .warn {
@@ -49,27 +53,28 @@
 }
 
 .btn {
-  padding: 24rpx 0;
+  padding: 20rpx 0;
   text-align: center;
-  border-radius: 14rpx;
+  border-radius: 20rpx;
   font-size: 30rpx;
   font-weight: 600;
 }
 
 .btn.primary {
-  background: var(--brand);
+  background: linear-gradient(110deg,#143577,#205ecb);
   color: #fff;
 }
 
 .btn.outline {
-  background: var(--bg);
+  background: white;
   color: var(--sub);
+  box-shadow: var(--card-shadow);
 }
 
 .fav-list {
   border-radius: 20rpx;
   overflow: hidden;
-  box-shadow: 0 2rpx 12rpx rgba(16, 24, 40, 0.05);
+  box-shadow: var(--card-shadow);
 }
 
 .fav {
@@ -151,9 +156,9 @@
   align-items: center;
   margin-right: 16rpx;
   padding: 16rpx 26rpx;
-  border-radius: 999rpx;
+  border-radius: 18rpx;
   background: var(--card);
-  box-shadow: 0 2rpx 10rpx rgba(16, 24, 40, 0.06);
+  box-shadow: var(--card-shadow);
 }
 
 .team-chip-hover {
@@ -186,3 +191,16 @@
   font-weight: 600;
   color: var(--sub);
 }
+
+.mine-mark { width: 60rpx; height: 70rpx; }
+.mine .hero::after {
+  right: -130rpx;
+  top: -120rpx;
+  background: transparent;
+  border: 2rpx solid rgba(170,215,255,.28);
+  box-shadow: 0 0 0 30rpx rgba(170,215,255,.06), 0 0 0 60rpx rgba(170,215,255,.05);
+}
+.mine .nba-pick-link { background: #b9faed; color: #103e51; height: 58rpx; }
+.nba-pick-stats > view { flex: 1; }
+.nba-pick-stats > view + view { border-left: 1rpx solid rgba(180,213,219,.25); }
+.rate { color: #58e8cb; }

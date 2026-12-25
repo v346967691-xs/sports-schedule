@@ -27,7 +27,7 @@
             data-key="{{item.key}}"
             bindtap="onCompTap"
           >
-            <image class="sport-icon" wx:if="{{item.cat}}" src="/images/sport-{{item.cat}}{{item.key === activeComp ? '-white' : ''}}.png" mode="aspectFit"/>{{item.name}}
+            <image class="sport-icon" wx:if="{{item.cat}}" src="/images/sport-{{item.cat}}{{item.key === activeComp ? '' : '-white'}}.png" mode="aspectFit"/>{{item.name}}
           </view>
         </view>
       </scroll-view>

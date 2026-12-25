@@ -24,18 +24,21 @@ function makeRankPage(tables, scorers) {
   return {page, data:mod.exports}
 }
 
-test('NBA old standings use decisions and per-game points without changing football totals', () => {
+test('NBA games behind use each conference leader without changing football totals', () => {
   const columns = [{key:'played'}, {key:'wdl'}, {key:'winPct'}, {key:'goals',label:'得/失'}]
   const old = {id:'2', played:0, wins:22, losses:8, winPct:0.733, scored:3408, conceded:3135}
-  const nba = {columns, groups:[{rows:[old, {played:0,wins:0,losses:0}, {wins:18,losses:11,scored:3313,conceded:3232}]}]}
+  const nba = {columns, groups:[
+    {rows:[old, {wins:20,losses:10}, {wins:18,losses:11}, {played:0,wins:0,losses:0}]},
+    {rows:[{wins:25,losses:5}, {wins:25,losses:5}, {wins:20,losses:10}]}
+  ]}
   const football = {columns, groups:[{rows:[{played:12,wins:6,draws:4,losses:2,scored:24,conceded:10}]}]}
   const {page,data} = makeRankPage({nba,football})
   const slide = page.buildSlide('nba',0,0,'standings')
-  assert.equal(slide.columns[3].label,'场均得/失')
+  assert.equal(slide.columns[3].label,'胜场差')
   const rows = slide.groups[0].rows
-  assert.deepEqual([...rows[0].cells],['30','22/8','73.3%','113.6/104.5'])
-  assert.equal(rows[1].cells[3],'—')
-  assert.equal(rows[2].cells[3],'114.2/111.4')
+  assert.deepEqual([...rows[0].cells],['30','22/8','73.3%','—'])
+  assert.deepEqual(Array.from(rows,r=>r.cells[3]),['—','2','3.5','—'])
+  assert.deepEqual(Array.from(slide.groups[1].rows,r=>r.cells[3]),['—','0','5'])
   assert.equal(data.teamStanding('nba','2').played,30)
   assert.equal(old.played,0)
   const soccer = page.buildSlide('football',0,0,'standings')

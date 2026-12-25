@@ -107,7 +107,7 @@ function nbaTeamTable(table, tier) {
  * 2026-10-02 用户反馈 8 列平铺时队名被折叠成两个字，体验差。
  * 这里的 key 必须与 tools/standings.js 的 COLUMNS 配套。
  */
-function renderRow(row, columns, compKey, prevRow) {
+function renderRow(row, columns, compKey, prevRow, leader) {
   const cells = columns.map((col) => {
     switch (col.key) {
       case 'played':
@@ -116,12 +116,11 @@ function renderRow(row, columns, compKey, prevRow) {
         return row.draws == null
           ? `${row.wins || 0}/${row.losses || 0}`
           : `${row.wins || 0}/${row.draws || 0}/${row.losses || 0}`
+      case 'gb':
+        if (row === leader || !(row.played > 0 && leader.played > 0) ||
+            ![leader.wins, leader.losses, row.wins, row.losses].every(Number.isInteger)) return '—'
+        return String(((leader.wins - row.wins) + (row.losses - leader.losses)) / 2)
       case 'goals':
-        if (compKey === 'nba') {
-          if (!(row.played > 0)) return '—'
-          const avg = total => total > 0 ? average(total,row.played) : '—'
-          return `${avg(row.scored)}/${avg(row.conceded)}`
-        }
         return `${row.scored || 0}/${row.conceded || 0}`
       case 'for': return average(row.scored,row.played)
       case 'against': return average(row.conceded,row.played)
@@ -633,13 +632,13 @@ Page({
     if (!table) return blank
 
     const columns = (table.columns || []).map(col =>
-      key === 'nba' && col.key === 'goals' ? { ...col, label: '场均得/失' } : col)
+      key === 'nba' && col.key === 'goals' ? { ...col, key: 'gb', label: '胜场差' } : col)
     const groups = (table.groups || []).map((g) => {
       let prev = null
       return {
         name: g.name || '',
         rows: (g.rows || []).map((r) => {
-          const view = renderRow(r, columns, key, prev)
+          const view = renderRow(r, columns, key, prev, g.rows[0])
           prev = r
           return view
         }),

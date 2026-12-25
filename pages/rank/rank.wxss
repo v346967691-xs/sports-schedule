@@ -322,11 +322,11 @@
 .th .td { font-size: 23rpx; color: #e1efff; }
 .th .td.strong, .th .th-val { color: #ffd35c; }
 
-/* 赛只需两位数，留足 100.0% 和 113.6/104.5 的间距。 */
+/* 胜场差保留半场，剩余宽度给球队名。 */
 .nba-table .stat-played { width: 54rpx; }
 .nba-table .stat-wdl { width: 90rpx; }
 .nba-table .stat-winPct { width: 112rpx; }
-.nba-table .stat-goals { width: 174rpx; white-space: nowrap; }
+.nba-table .stat-gb { width: 126rpx; white-space: nowrap; }
 .nba-table .zone-chip { top: -14rpx; padding: 2rpx 10rpx; font-size: 18rpx; }
 
 .team-name {

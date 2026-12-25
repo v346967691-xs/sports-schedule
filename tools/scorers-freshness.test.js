@@ -48,3 +48,66 @@ test('legacy NBA timestamps and six-hour expiry cannot be renewed by a football 
   assert.equal(collector.reusableBasket({...nba,fetchedAt:new Date(at-3600000).toISOString()},at),true)
   assert.equal(collector.reusableBasket({...nba,fetchedAt:new Date(at+3600000).toISOString()},at),false)
 })
+
+// byathlete 的字段名只在响应顶层，故意把目标指标放在非首列。
+function nbaResponse(sort, values, year = 2027) {
+  const [name,stat] = sort.split('.')
+  return {
+    requestedSeason: { year, displayName: `${year - 1}-${String(year).slice(-2)}` },
+    categories: [{name,names:['other',stat]}],
+    athletes: values.map((v,i)=>({
+      athlete:{id:String(900000+i),displayName:'Player '+i},
+      categories:[{name,values:[99,v]}],
+    })),
+  }
+}
+
+test('NBA adds three season-matched boards without exposing totals to legacy clients',async()=>{
+  const values = {
+    'offensive.avgThreePointFieldGoalsMade':[4.82,4.15],
+    'general.tripleDouble':[3,1,1,0],
+    'general.doubleDouble':[15,14,12],
+  }
+  const calls=[]
+  const result=await collector.fetchBasketLeaders('nba',2027,20,async (url,options)=>{
+    const q=new URL(url).searchParams,sort=q.get('sort')
+    calls.push({sort,options,season:q.get('season'),type:q.get('seasontype'),limit:q.get('limit')})
+    return nbaResponse(sort,values[sort]||[5,3])
+  })
+  assert.equal(calls.length,8)
+  assert.ok(calls.every(c=>c.season==='2027' && c.type==='2' && c.limit==='20'))
+  assert.ok(calls.slice(5).every(c=>c.options.attempts===1 && c.options.timeout<=8000))
+  assert.deepEqual(result.boards.map(b=>b.key),['points','rebounds','assists','steals','blocks'])
+  assert.deepEqual(result.extraBoards.map(b=>[b.key,b.name,b.rows.map(r=>r.v)]),[
+    ['threes','三分榜',[4.82,4.15]],['tripleDoubles','三双榜',[3,1,1]],['doubleDoubles','两双榜',[15,14,12]],
+  ])
+  assert.deepEqual(result.extraBoards[1].rows.map(r=>r.pos),[1,2,3])
+  assert.ok(result.extraBoards.every(b=>b.season==='2026-27'))
+})
+
+test('NBA optional feed failure, empty or invalid values cannot displace other boards',async()=>{
+  for (const invalid of [[0,0],[2,0,1],[2,3],[1.5],[null]]) {
+    const result=await collector.fetchBasketLeaders('nba',2027,20,async url=>{
+      const sort=new URL(url).searchParams.get('sort')
+      if(sort==='offensive.avgThreePointFieldGoalsMade')return null
+      return nbaResponse(sort,sort==='general.tripleDouble'?invalid:[4,3])
+    })
+    assert.equal(result.boards.length,5)
+    assert.deepEqual(result.extraBoards.map(b=>b.key),['doubleDoubles'])
+  }
+})
+
+test('NBA calendar rollover and season fallback do not mix statistics from different years',async()=>{
+  for(const month of ['2026-10','2026-12','2027-01','2027-09']){
+    assert.equal(collector.nbaSeasonYear(new Date(month+'-01T00:00Z')),2027)
+  }
+  let noSeason=0
+  const result=await collector.fetchBasketLeaders('nba',2028,20,async url=>{
+    const q=new URL(url).searchParams,sort=q.get('sort')
+    if(q.get('season')==='2028'){noSeason++;return {athletes:[]}}
+    return nbaResponse(sort,[5,3],sort==='general.doubleDouble'?2026:2027)
+  })
+  assert.equal(noSeason,5)
+  assert.equal(result.season,'2026-27')
+  assert.deepEqual(result.extraBoards.map(b=>b.key),['threes','tripleDoubles'])
+})

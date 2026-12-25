@@ -6,7 +6,7 @@
  *
  * ⚠️ **档位按赛事大类给不同的集合**（2026-10-06 用户定：置灰体验不好，改成按类别给）：
  *    足球 = 积分榜 / 射手榜 / 助攻榜
- *    篮球 = 积分榜 + 得分榜 / 篮板榜 / 助攻榜 / 抢断榜 / 盖帽榜（有几张给几张）
+ *    NBA = 球队排行（战绩及三项场均）+ 球员排行（按上游可用榜单）
  *    电竞 = 积分榜（LoL 各赛区），KPL 额外给「选手榜」，全球总决赛额外给「瑞士轮战绩」
  *    拿不到数据的档位**直接不渲染**，不再置灰 —— 与「空赛事入口隐藏」同一约定。
  *
@@ -62,6 +62,44 @@ const TIER_PLAN = {
   ],
 }
 
+const NBA_TEAM = {
+  offense: {label:'进攻榜', note:'按场均得分从高到低排列。'},
+  defense: {label:'防守榜', note:'按场均失分从低到高排列，失分越少排名越高。'},
+  net: {label:'净胜分榜', note:'场均净胜分 =（总得分 − 总失分）÷ 比赛场次。'},
+}
+const NBA_UNITS = {
+  points:'场均得分', rebounds:'场均篮板', assists:'场均助攻', steals:'场均抢断',
+  blocks:'场均盖帽', threes:'场均三分命中', tripleDoubles:'三双次数', doubleDoubles:'两双次数',
+}
+
+function nbaValid(r) {
+  return r.played > 0 && r.scored > 0 && r.conceded > 0
+}
+
+function average(total, games) {
+  if (!(games > 0 && Number.isFinite(total))) return '—'
+  return (Math.sign(total) * Math.round(Math.abs(total) * 10 / games) / 10).toFixed(1)
+}
+
+// 合并东西部，用原始分数比较，不能先把两项场均四舍五入再相减。
+function nbaTeamTable(table, tier) {
+  const rows = (table.groups || []).flatMap(g => g.rows || []).filter(nbaValid)
+  const metric = r => tier === 'offense' ? r.scored : tier === 'defense' ? -r.conceded : r.scored-r.conceded
+  const compare = (a,b) => metric(b)*a.played - metric(a)*b.played
+  rows.sort(compare)
+  const columns = [{key:'played',label:'赛'}]
+  const scored = {key:'for',label:'场均得'}, allowed = {key:'against',label:'场均失'}
+  if (tier === 'net') columns.push(scored, allowed, {key:'margin',label:'场均净胜',strong:true})
+  else if (tier === 'offense') columns.push(allowed, {key:'for',label:'场均得分',strong:true})
+  else columns.push(scored, {key:'against',label:'场均失分',strong:true})
+  let pos = 0
+  const ranked = rows.map((row,i) => {
+    if (!i || compare(rows[i-1],row)) pos = i+1
+    return {...row, pos, zone:null}
+  })
+  return {columns, groups:[{rows:ranked}], season:table.season}
+}
+
 /**
  * 把一行积分榜数据压成 WXML 能直接渲染的形状。
  *
@@ -79,7 +117,18 @@ function renderRow(row, columns, compKey, prevRow) {
           ? `${row.wins || 0}/${row.losses || 0}`
           : `${row.wins || 0}/${row.draws || 0}/${row.losses || 0}`
       case 'goals':
+        if (compKey === 'nba') {
+          if (!(row.played > 0)) return '—'
+          const avg = total => total > 0 ? average(total,row.played) : '—'
+          return `${avg(row.scored)}/${avg(row.conceded)}`
+        }
         return `${row.scored || 0}/${row.conceded || 0}`
+      case 'for': return average(row.scored,row.played)
+      case 'against': return average(row.conceded,row.played)
+      case 'margin': {
+        const v = average(row.scored-row.conceded,row.played)
+        return Number(v)>0 ? '+'+v : v
+      }
       case 'pts':
         return row.pts == null ? '—' : String(row.pts)
       case 'winPct':
@@ -128,10 +177,9 @@ function buildBoards(compKey) {
 }
 
 /**
- * 构造篮球数据榜（得分 / 篮板 / 助攻 / 抢断 / 盖帽）的行。
+ * 构造篮球球员榜。三双、两双为赛季累计，其他指标为场均。
  *
  * ⚠️ 名次**照抄官方 pos**：排序是上游按该项场均排好的，自己重排就是造假。
- * ⚠️ 数值是**场均**（33.48 分/场），统一保留一位小数 —— 这只是格式化，不改变排序。
  */
 function buildLeaderRows(compKey, tier) {
   const board = data.leaderBoards(compKey).find((b) => b.key === tier)
@@ -142,7 +190,7 @@ function buildLeaderRows(compKey, tier) {
     name: r.z || r.s || r.n || '',
     en: r.s || '',
     hasZh: !!r.z,
-    value: fmtAvg(r.v),
+    value: tier === 'tripleDoubles' || tier === 'doubleDoubles' ? r.v+' 次' : fmtAvg(r.v),
   }))
 }
 
@@ -165,7 +213,7 @@ function fmtNum(n) {
  * 瑞士轮战绩更特殊 —— 它不走任何榜，直接来自**赛程快照**，所以用赛程的生成时间。
  */
 function pickUpdatedAt(tier) {
-  if (tier === 'standings') return data.standingsGeneratedAt()
+  if (tier === 'standings' || NBA_TEAM[tier]) return data.standingsGeneratedAt()
   if (tier === 'players') return data.kplRankGeneratedAt()
   if (tier === 'swiss') return data.generatedAt()
   return data.scorersGeneratedAt()
@@ -206,6 +254,8 @@ Page({
     tierLabel: '积分榜',
     /** 该赛事**真正有内容**的档位（随 activeComp 变）；没有的档位不出现 */
     tiers: [],
+    nbaTeamTabs: [],
+    nbaPlayerTabs: [],
     /** 当前档位的榜单行（射手榜 / 助攻榜），积分榜档为空数组 */
     rankRows: [],
     /** 当前档位的瑞士轮战绩分组（只有全球总决赛这类赛事有），其余为空数组 */
@@ -234,7 +284,10 @@ Page({
     const keys = this.compKeys()
     const wanted = query && query.comp ? decodeURIComponent(query.comp) : ''
     const activeComp = keys.indexOf(wanted) > -1 ? wanted : (keys[0] || '')
-    const tier = this.resolveTier(activeComp, query && query.tier ? decodeURIComponent(query.tier) : '')
+    const requested = query && query.tier ? decodeURIComponent(query.tier) : ''
+    const tier = this.resolveTier(activeComp, requested)
+    // 首次打开分享时，包内的旧快照可能尚无这张榜。云端返回后仅恢复一次。
+    if (activeComp === 'nba' && requested !== tier && NBA_UNITS[requested]) this.pendingNbaTier = requested
     this.setData({
       activeComp,
       tier,
@@ -258,6 +311,7 @@ Page({
     const app = appInstance()
     const pending = app.globalData.pendingComp
     if (pending) {
+      this.pendingNbaTier = ''
       app.globalData.pendingComp = ''
       // ⚠️ 不能只认有积分榜的赛事：KPL 只有选手榜，但它同样在榜单列表里
       if (this.compKeys().indexOf(pending) > -1 && pending !== this.data.activeComp) {
@@ -265,7 +319,13 @@ Page({
       }
     }
     this.render()
-    data.refresh().then((r) => { if (r.updated) this.render() })
+    data.refresh().then((r) => {
+      const wanted = this.pendingNbaTier
+      this.pendingNbaTier = ''
+      if (wanted && this.data.activeComp === 'nba' && this.tierAvailable('nba',wanted)) {
+        this.setData({tier:wanted}, () => this.render())
+      } else if (r.updated) this.render()
+    })
   },
 
   onHide() { this.visible=false; if(this.tennisTimer)clearInterval(this.tennisTimer); this.tennisTimer=null },
@@ -304,10 +364,18 @@ Page({
     const cat = data.catOf(key)
     const plan = (TIER_PLAN[cat] || TIER_PLAN.football).slice()
     if (cat === 'basketball') {
-      // 篮球数据榜：上游给几张就追加几张（得分/篮板/助攻/抢断/盖帽）
-      data.leaderBoards(key).forEach((b) => {
-        plan.push({ key: b.key, label: b.name, kind: 'leader' })
-      })
+      const table = data.standingsOf(key)
+      const tabs = []
+      if (table) {
+        tabs.push(key === 'nba' ? {key:'standings',label:'战绩榜',kind:'standings'} : plan[0])
+        if (key === 'nba' && (table.groups || []).some(g => (g.rows || []).some(nbaValid))) {
+          for (const [id,def] of Object.entries(NBA_TEAM)) {
+            tabs.push({key:id,label:def.label,kind:'standings'})
+          }
+        }
+      }
+      // leaderBoards 已过滤空榜，不必再为每个标签重复读取整份快照。
+      return tabs.concat(data.leaderBoards(key).map(b => ({key:b.key,label:b.name,kind:'leader'})))
     } else if (key === 'kpl') {
       plan.push({ key: 'players', label: '选手榜', kind: 'players' })
     }
@@ -353,6 +421,7 @@ Page({
       return !!board && board.rows.length > 0
     }
     if (tier === 'standings') return !!data.standingsOf(key)
+    if (key === 'nba' && NBA_TEAM[tier]) return this.tierDefs(key).some(t => t.key === tier)
     if (tier === 'swiss') return this.swissOf(key).length > 0
     const cat = data.catOf(key)
     // ⚠️ goals / assists 只在**足球**语境下是「射手榜 / 助攻榜」；
@@ -558,15 +627,19 @@ Page({
     }
     // ⚠️ KPL 这类「只有选手榜」的赛事会走到这里：blank 里已经带好 boards + 赛季，
     //    下面的积分榜代码**不能**再碰（table 是 null，会直接崩）
-    const table = data.standingsOf(key)
+    const sourceTable = data.standingsOf(key)
+    const metric = key === 'nba' && NBA_TEAM[tier]
+    const table = metric && sourceTable ? nbaTeamTable(sourceTable,tier) : sourceTable
     if (!table) return blank
 
+    const columns = (table.columns || []).map(col =>
+      key === 'nba' && col.key === 'goals' ? { ...col, label: '场均得/失' } : col)
     const groups = (table.groups || []).map((g) => {
       let prev = null
       return {
         name: g.name || '',
         rows: (g.rows || []).map((r) => {
-          const view = renderRow(r, table.columns, key, prev)
+          const view = renderRow(r, columns, key, prev)
           prev = r
           return view
         }),
@@ -582,7 +655,8 @@ Page({
 
     return {
       key, name, index, visible, empty: false,
-      columns: table.columns || [],
+      metricNote: metric ? metric.note : '',
+      columns,
       groups,
       legend,
       // ⚠️ 篮球数据榜有自己的赛季（2025-26），与积分榜那份不是一回事 ——
@@ -622,6 +696,8 @@ Page({
     })
     // 数据可能在刷新后变化：档位要按最新数据再收敛一次，避免停在一个已经没内容的档
     const tier = this.resolveTier(activeComp, this.data.tier)
+    const tiers = this.tierState(activeComp)
+    const nbaTabs = activeComp === 'nba' ? tiers : []
     const slides = keys.map((k, i) => this.buildSlide(k, i, idx, tier))
     const cur = slides[idx] || { name: '', columns: [], groups: [], legend: [], totalTeams: 0, season: '', goals: [], assists: [], rankRows: [], boards: [], swiss: [], swissTeams: 0 }
 
@@ -637,7 +713,10 @@ Page({
       // WXML 按 kind 选模板（standings / scorer / leader / players / swiss）
       tierKind: this.tierKindOf(activeComp, tier),
       tierLabel: this.tierLabelOf(activeComp, tier),
-      tiers: this.tierState(activeComp),
+      tiers,
+      nbaTeamTabs: nbaTabs.filter(t => t.kind === 'standings'),
+      nbaPlayerTabs: nbaTabs.filter(t => t.kind === 'leader'),
+      leaderUnit: activeComp === 'nba' ? NBA_UNITS[tier] || '场均' : '场均',
       rankRows: cur.rankRows || [],
       tennisDisplayMode: cur.tennis && cur.tennis.mode || 'weekly',
       boards: cur.boards || [],
@@ -650,8 +729,8 @@ Page({
       totalTeams: cur.totalTeams,
       swiss: cur.swiss || [],
       swissTeams: cur.swissTeams || 0,
-      updatedAt: timeLabel(cur.tennis ? cur.tennis.fetchedAt : ['scorer','leader'].includes(this.tierKindOf(this.data.activeComp,tier))
-        ? data.scorersGeneratedAt(this.data.activeComp) : pickUpdatedAt(tier)),
+      updatedAt: timeLabel(cur.tennis ? cur.tennis.fetchedAt : ['scorer','leader'].includes(this.tierKindOf(activeComp,tier))
+        ? data.scorersGeneratedAt(activeComp) : pickUpdatedAt(tier)),
       source: data.source() === 'cloud' ? '云端' : '本地',
     }, () => {
       this.buildShareImage()
@@ -664,6 +743,8 @@ Page({
    * 必须提前画 —— onShareAppMessage 是同步的，等分享时再画来不及。
    */
   async buildShareImage() {
+    const ticket = this.shareTicket = (this.shareTicket || 0) + 1
+    if (this.data.shareImage) this.setData({shareImage:''})
     const rows = this.shareRows()
     if (!rows.length) return
     const img = await poster.build(this, 'share-canvas', 'rank', {
@@ -672,7 +753,7 @@ Page({
       rows,
       accent: (data.compOf(this.data.activeComp) || {}).accent || '#2E7CF6',
     })
-    if (img) this.setData({ shareImage: img })
+    if (img && this.shareTicket === ticket) this.setData({ shareImage: img })
   },
 
   /**
@@ -720,6 +801,7 @@ Page({
    *    这里只挡「该赛事其实没有这一档」的越界调用。
    */
   onTierTap(e) {
+    this.pendingNbaTier = ''
     const key = e.currentTarget.dataset.key
     if (!key || key === this.data.tier) return
     if (!this.tierAvailable(this.data.activeComp, key)) return
@@ -731,6 +813,7 @@ Page({
    * ⚠️ 只有「点击」才切换：标签区自己横滑不联动（与主流产品一致）。
    */
   onCompTap(e) {
+    this.pendingNbaTier = ''
     const key = e.currentTarget.dataset.key
     if (!key || key === this.data.activeComp) return
     this.setData({
@@ -748,6 +831,7 @@ Page({
     const key = (slides[idx] || {}).key || (this.data.comps[idx] || {}).key
     if (!key || key === this.data.activeComp) return
     // 横滑不重置滚动位置：滑回来还在刚才那一行，符合直觉
+    this.pendingNbaTier = ''
     this.setData({ activeComp: key, tier: this.resolveTier(key, this.data.tier) }, () => this.render())
   },
 

@@ -397,7 +397,9 @@ function payload(value) {
   if (localized.has(value)) return localized.get(value)
   const out = {...value}
   if (Array.isArray(value.players)) out.players = value.players.map(p=>row(p,false))
-  if (Array.isArray(value.boards)) out.boards = value.boards.map(b=>({...b,rows:(b.rows || []).map(p=>row(p,false))}))
+  for (const key of ['boards','extraBoards']) {
+    if (Array.isArray(value[key])) out[key] = value[key].map(b=>({...b,rows:(b.rows || []).map(p=>row(p,false))}))
+  }
   if (value.box) {
     out.box = {...value.box}
     for (const side of ['home','away']) {

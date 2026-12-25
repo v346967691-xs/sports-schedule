@@ -279,13 +279,15 @@ function espnRow(entry, cat, index) {
     wins: pick(stats, 'wins') || 0,
     losses: pick(stats, 'losses') || 0,
     draws: cat === 'football' ? (pick(stats, 'ties') || 0) : null,
-    scored: pick(stats, 'pointsFor') || 0,
-    conceded: pick(stats, 'pointsAgainst') || 0,
+    scored: pick(stats, 'pointsFor') ?? (cat === 'basketball' ? null : 0),
+    conceded: pick(stats, 'pointsAgainst') ?? (cat === 'basketball' ? null : 0),
     diff: pick(stats, 'pointDifferential', 'differential') || 0,
     pts: cat === 'football' ? pick(stats, 'points') : null,
     winPct: cat === 'football' ? null : Number((pick(stats, 'winPercent') || 0).toFixed(3)),
     streak: cat === 'basketball' ? pickText(stats, 'streak') : '',
   }
+  // NBA 没有平局，部分分区榜不返回 gamesPlayed。保留累计得失分供客户端换算。
+  if (cat === 'basketball') row.played = row.wins + row.losses || row.played
   // 分区先采信 ESPN 的官方标注（note），没有 note 的（自算榜 / NBA）走固定区间兜底。
   // ⚠️ 五大联赛的欧战区会在 applyZones 里被「纯联赛途径名额表」覆盖 —— note 标的是
   //    杯赛冠军顺延后的结果，不能直接用（详见 LEAGUE_SLOTS 的注释）。

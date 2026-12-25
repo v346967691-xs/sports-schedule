@@ -2732,18 +2732,19 @@ async function run() {
   check('排行页：只有一档时不画分段控件（tiers.length > 1 才显示）',
     /tiers\.length\s*>\s*1/.test(fsMod.readFileSync(path.join(ROOT, 'pages/rank/rank.wxml'), 'utf8')))
 
-  // 篮球：积分榜 + 上游给了几张数据榜就给几张（得分 / 篮板 / 助攻 / 抢断 / 盖帽）
+  // NBA 战绩和三张派生球队榜，球员榜只展示有数据的档位。
   const ctxNba = makeCtx(rankOpts)
   rankOpts.onLoad.call(ctxNba, { comp: 'nba' })
   const nbaBoards = allData.leaderBoards('nba')
-  check('排行页：篮球给积分榜 + 数据榜（上游给几张就有几档）',
-    nbaBoards.length >= 3 && ctxNba.data.tiers.length === 1 + nbaBoards.length,
+  check('排行页：NBA 球队与球员分组，扩展榜按快照显示',
+    nbaBoards.length >= 3 && ctxNba.data.nbaPlayerTabs.length === nbaBoards.length
+      && ctxNba.data.tiers.length === ctxNba.data.nbaTeamTabs.length + nbaBoards.length,
     ctxNba.data.tiers.map((t) => t.label).join('/'))
   check('排行页：篮球档位名取自上游中文榜名（得分榜 / 篮板榜 …）',
     nbaBoards.every((b) => ctxNba.data.tiers.some((t) => t.key === b.key && t.label === b.name)))
-  // 篮球排名看胜率不看积分 → 那档叫「球队榜」，不能沿用足球的「积分榜」（2026-10-06 用户定）
-  check('排行页：篮球那档叫「球队榜」不叫「积分榜」（排名看胜率）',
-    ctxNba.data.tiers[0].key === 'standings' && ctxNba.data.tiers[0].label === '球队榜'
+  check('排行页：球队排行以战绩榜为首，有有效比赛再显示场均榜',
+    ctxNba.data.tiers[0].key === 'standings' && ctxNba.data.tiers[0].label === '战绩榜'
+      && ctxNba.data.nbaTeamTabs.map(t=>t.key).join(',') === (allData.standingsOf('nba').groups.some(g=>g.rows.some(r=>r.played&&r.scored&&r.conceded)) ? 'standings,offense,defense,net' : 'standings')
       && !ctxNba.data.tiers.some((t) => t.label === '积分榜'),
     ctxNba.data.tiers.map((t) => t.label).join('/'))
   check('排行页：足球仍叫「积分榜」（只有篮球改名）',

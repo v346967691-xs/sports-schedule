@@ -47,9 +47,23 @@ const STANDINGS_FALLBACK = { generatedAt: '', tables: {} }
       所以页面上「积分榜 / 射手榜 / 助攻榜」三档各自判断可用性，别互相推导。 */
 const SCORERS_FALLBACK = { generatedAt: '', tables: {} }
 
+// 旧版内置榜和云缓存都可能有胜负记录却没有场次。只在换快照时修正一次。
+function normalizeStandings(snapshot) {
+  const nba = snapshot && snapshot.tables && snapshot.tables.nba
+  if (!nba) return snapshot
+  const groups = (nba.groups || []).map(group => ({
+    ...group,
+    rows: (group.rows || []).map(row => {
+      const games = Number(row.wins) + Number(row.losses)
+      return games > 0 && Number.isInteger(games) ? { ...row, played: games } : row
+    }),
+  }))
+  return { ...snapshot, tables: { ...snapshot.tables, nba: { ...nba, groups } } }
+}
+
 let standingsData = (() => {
   try {
-    return require('../data/standings.js')
+    return normalizeStandings(require('../data/standings.js'))
   } catch (err) {
     console.error('[赛程助手] 积分榜数据加载失败', err)
     return STANDINGS_FALLBACK
@@ -670,12 +684,13 @@ function scorersTop(compKey, kind, n) {
  * ⚠️ 它和足球的射手榜**共用 scorers 这一张表**，靠 `kind === 'leaders'` 区分：
  *    足球那边是 `{ season, players[] }`（一份并集，页面现排），
  *    篮球这边是 `{ kind, season, boards[] }`（上游已经排好序，页面照抄、绝不自己重排）。
- * ⚠️ 篮球榜是**场均**值（33.48 分/场），不是总数；列头要写「场均」。
+ * 老版只读 boards，新增榜放在 extraBoards，避免旧版把三双次数显示成场均。
  */
 function leaderBoards(compKey) {
   const table = scorersOf(compKey)
   if (!table || table.kind !== 'leaders' || !Array.isArray(table.boards)) return []
-  return table.boards.filter((b) => b && Array.isArray(b.rows) && b.rows.length > 0)
+  const extra = compKey === 'nba' && Array.isArray(table.extraBoards) ? table.extraBoards : []
+  return table.boards.concat(extra).filter((b) => b && Array.isArray(b.rows) && b.rows.length > 0)
 }
 
 /** 篮球数据榜所属的赛季（「2025-26」），用于页面副标题 */
@@ -856,7 +871,7 @@ async function refreshStandings() {
     const cloudTime = data.data.generatedAt ? Date.parse(data.data.generatedAt) : 0
     const bundleTime = standingsData.generatedAt ? Date.parse(standingsData.generatedAt) : 0
     if (cloudTime <= bundleTime) return false
-    standingsData = data.data
+    standingsData = normalizeStandings(data.data)
     return true
   } catch (err) {
     console.warn('[赛程助手] 云端积分榜读取失败，沿用本地数据', err)

@@ -55,10 +55,50 @@
   font-weight: 700;
 }
 
-/* 篮球数据榜：与射手榜同一张表，但没有「场次」列、姓名下也不挂队名 → 行高收紧 */
-.table.scorer.leader .tr:not(.th) {
-  height: 76rpx;
+.nba-tabs {
+  flex: none;
+  background: #fff;
+  border-radius: 0 0 28rpx 28rpx;
+  box-shadow: var(--card-shadow);
 }
+.nba-switch { display: flex; margin: 0 24rpx; border-bottom: 1rpx solid var(--line); }
+.nba-group {
+  position: relative;
+  flex: 1;
+  text-align: center;
+  line-height: 88rpx;
+  font-size: 30rpx;
+  font-weight: 700;
+  color: var(--muted);
+}
+.nba-group.selected { color: var(--brand); }
+.nba-group.selected::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  margin-left: -32rpx;
+  width: 64rpx;
+  height: 7rpx;
+  background: #f6bc32;
+  transform: skewX(-17deg);
+}
+.nba-tabs .tier-bar { flex-wrap: wrap; padding: 12rpx 18rpx 16rpx; box-shadow: none; }
+.nba-tabs .tier { flex: none; width: calc(25% - 12rpx); margin: 6rpx; }
+.nba-title { border-left: 7rpx solid #2462cb; padding-left: 12rpx; line-height: 1.1; }
+.nba-metric .td { width: 104rpx; }
+.nba-metric .td.strong { width: 132rpx; font-size: 30rpx; color: #123f8b; }
+.nba-metric .th .td.strong { font-size: 23rpx; color: #ffd35c; }
+.nba-metric .tr:not(.th) { height: 90rpx; }
+
+.table.scorer.leader .tr:not(.th) {
+  height: 102rpx;
+}
+.leader .th-val, .leader .td-val { width: 160rpx; }
+.leader .td-val { color: #123f8b; font-size: 32rpx; }
+.leader .player-name { flex-direction: column; align-items: flex-start; }
+.leader .player-name > text { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+.leader .player-en { margin: 3rpx 0 0; }
 
 /* ------------------------------------------------------------ 球员榜表格
    列：# + 球员（队名折行在第二行）+ 数字 + 场次。
@@ -281,6 +321,13 @@
 
 .th .td { font-size: 23rpx; color: #e1efff; }
 .th .td.strong, .th .th-val { color: #ffd35c; }
+
+/* 赛只需两位数，留足 100.0% 和 113.6/104.5 的间距。 */
+.nba-table .stat-played { width: 54rpx; }
+.nba-table .stat-wdl { width: 90rpx; }
+.nba-table .stat-winPct { width: 112rpx; }
+.nba-table .stat-goals { width: 174rpx; white-space: nowrap; }
+.nba-table .zone-chip { top: -14rpx; padding: 2rpx 10rpx; font-size: 18rpx; }
 
 .team-name {
   font-size: 27rpx;

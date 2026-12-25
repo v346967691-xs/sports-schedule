@@ -83,7 +83,7 @@ function draw(c,page,assets) {
   const dates=[...new Set(all.map(r=>r.date))]
   const span=short(dates[0])+(dates.length>1?' — '+short(dates[dates.length-1]):'')
   text(team?club.name+' · '+all.length+' 场预测':recap?'我的预测战绩':'我的胜负预测',40,161,55,white,'left',585,true)
-  text(span+'   ·   '+(team?'我的战绩预测':recap?'已结算比赛':'✓ 为预测胜方'),42,233,26,light)
+  text(span+'   ·   '+(team?'我的战绩预测':recap?'已结算比赛':'金色为预测胜方'),42,233,26,light)
   if(recap) {
     const s=stats(all)
     text(s.rate,38,348,111,accent,'left',330,true)
@@ -96,10 +96,17 @@ function draw(c,page,assets) {
     text(team?all.length-n:dates.length,249,346,122,accent,'left',131,true)
     text(team?'负':'个比赛日',team && all.length-n>=10?390:341,364,32,white,'left',151,true)
   }
-  const panel=c.createLinearGradient(0,470,0,height)
-  panel.addColorStop(0,ink);panel.addColorStop(1,dark)
-  rect(28,470,694,height-678,28,panel)
-  rect(28,470,694,height-678,28,'rgba(3,12,38,0.40)')
+  const daily=!team&&!recap
+  if(daily) {
+    c.fillStyle='#eff3fa';c.fillRect(0,500,750,height-500)
+    rect(28,475,694,height-678,24,'#dfe7f2')
+    rect(28,470,694,height-678,24,white)
+  } else {
+    const panel=c.createLinearGradient(0,470,0,height)
+    panel.addColorStop(0,ink);panel.addColorStop(1,dark)
+    rect(28,470,694,height-678,28,panel)
+    rect(28,470,694,height-678,28,'rgba(3,12,38,0.40)')
+  }
   let y=470,prev=''
   if(team||recap) {
     text(team?'开赛时间':'比赛及我的选择',54,y+37,23,light)
@@ -109,13 +116,13 @@ function draw(c,page,assets) {
     y+=74
   }
   for(const r of rows) {
-    if(!team&&!recap&&prev!==r.date) {
-      rect(30,y,690,72,16,'rgba(255,255,255,.08)')
-      text(short(r.date)+'   '+weekdayLabel(r.date),55,y+36,26,accent,'left',360,true)
-      text(rows.filter(v=>v.date===r.date).length+' 场',688,y+36,23,light,'right')
+    if(daily&&prev!==r.date) {
+      rect(54,y+23,7,26,3,'#2453bb')
+      text(short(r.date)+'   '+weekdayLabel(r.date),74,y+36,26,ink,'left',360,true)
+      text(rows.filter(v=>v.date===r.date).length+' 场',688,y+36,23,'#526783','right')
       prev=r.date;y+=72
     }
-    rect(54,y,642,2,0,'rgba(255,255,255,.12)')
+    rect(54,y,642,2,0,daily?'#e3ebf5':'rgba(255,255,255,.12)')
     const mid=y+(recap?77:68)
     if(team) {
       const home=r.home.id===id
@@ -133,19 +140,21 @@ function draw(c,page,assets) {
     } else {
       for(const [x,t] of [[49,r.home],[459,r.away]]) {
         const on=t.id===r.winner
-        if(on) rect(x,mid-43,242,86,16,accent)
+        // 比赛日对阵用冷暖区分，并保留文字标记，缩略图中不依赖颜色判断。
+        rect(x,mid-43,242,86,16,on?'#ffda67':'#eff3fa')
         badge(t,x+38,mid)
-        text(t.name,x+77,mid,29,on?dark:white,'left',on?119:151,true)
-        if(on) text('✓',x+217,mid,29,dark,'center',35,true)
+        text(t.name,x+75,mid,29,on?dark:'#526783','left',112,true)
+        if(on) rect(x+193,mid-21,42,42,12,dark)
+        text(on?'胜':'负',x+214,mid,26,on?'#ffda67':'#687c97','center',36,true)
       }
-      text(r.time,375,mid-18,24,light,'center')
-      text('VS',375,mid+20,25,white,'center',80,true)
+      text(r.time,375,mid-18,24,'#526783','center')
+      text('VS',375,mid+20,25,ink,'center',80,true)
     }
     y+=recap?154:136
   }
   if(count>1) text(index+' / '+count,703,110,24,white,'right')
-  text('长按扫码，查看 NBA 赛程',42,y+84,28,white,'left',475,true)
-  text((recap?'复盘于 ':'预测于 ')+stamp(at)+' · 北京时间',42,y+132,23,light)
+  text('长按扫码，查看 NBA 赛程',42,y+84,28,daily?ink:white,'left',475,true)
+  text((recap?'复盘于 ':'预测于 ')+stamp(at)+' · 北京时间',42,y+132,23,daily?'#526783':light)
   rect(563,y+32,144,144,72,white)
   c.save();c.clip();c.drawImage(assets.code,566,y+35,138,138);c.restore()
 }

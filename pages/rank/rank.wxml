@@ -55,12 +55,24 @@
   <!--
     档位分段控件：档位**按赛事大类给不同的集合**（2026-10-06 改）
       足球 = 积分榜 / 射手榜 / 助攻榜
-      篮球 = 积分榜 + 得分榜 / 篮板榜 / 助攻榜 / 抢断榜 / 盖帽榜
+      NBA = 球队与球员两组，单组最多两行
       电竞 = 积分榜（KPL 多一个选手榜；全球总决赛多一个瑞士轮战绩）
     ⚠️ 拿不到内容的档位**直接不渲染**，不再置灰占位 —— 与「空赛事入口隐藏」同一约定。
     ⚠️ 只剩一档时整条隐藏（一条只有一个按钮的分段控件没有意义）。
   -->
-  <view class="tier-bar" wx:if="{{tiers.length > 1}}">
+  <view class="nba-tabs" wx:if="{{activeComp === 'nba' && tiers.length > 1}}">
+    <view class="nba-switch" wx:if="{{nbaTeamTabs.length && nbaPlayerTabs.length}}">
+      <view class="nba-group {{tierKind === 'standings' ? 'selected' : ''}}"
+        data-key="{{tierKind === 'standings' ? tier : nbaTeamTabs[0].key}}" bindtap="onTierTap">球队排行</view>
+      <view class="nba-group {{tierKind === 'leader' ? 'selected' : ''}}"
+        data-key="{{tierKind === 'leader' ? tier : nbaPlayerTabs[0].key}}" bindtap="onTierTap">球员排行</view>
+    </view>
+    <view class="tier-bar">
+      <view wx:for="{{tierKind === 'leader' ? nbaPlayerTabs : nbaTeamTabs}}" wx:key="key"
+        class="tier {{item.key === tier ? 'active' : ''}}" data-key="{{item.key}}" bindtap="onTierTap">{{item.label}}</view>
+    </view>
+  </view>
+  <view class="tier-bar" wx:elif="{{tiers.length > 1}}">
     <view
       wx:for="{{tiers}}"
       wx:key="key"
@@ -112,7 +124,7 @@
           </block>
           <block wx:elif="{{tierKind === 'standings'}}">
             <view class="meta" wx:if="{{item.totalTeams}}">
-              <text class="meta-main">{{item.name}} · {{item.totalTeams}} 支球队</text>
+              <text class="meta-main {{item.key === 'nba' ? 'nba-title' : ''}}">{{item.name}} · {{item.key === 'nba' ? tierLabel : item.totalTeams + ' 支球队'}}</text>
               <text class="meta-sub" wx:if="{{updatedAt}}">更新于 {{updatedAt}}{{source ? '（' + source + '）' : ''}}</text>
             </view>
             <view class="season-note" wx:if="{{item.season}}">{{item.season}}</view>
@@ -129,7 +141,7 @@
                 <view class="group-line"></view>
               </view>
 
-              <view class="table card">
+              <view class="table card {{item.key === 'nba' ? 'nba-table' : ''}} {{item.metricNote ? 'nba-metric' : ''}}">
                 <view class="tr th">
                   <view class="th-pos">#</view>
                   <view class="th-team">球队</view>
@@ -138,7 +150,7 @@
                     wx:for-item="col"
                     wx:for-index="ci"
                     wx:key="key"
-                    class="td num {{col.strong ? 'strong' : ''}}"
+                    class="td num stat-{{col.key}} {{col.strong ? 'strong' : ''}}"
                   >{{col.label}}</view>
                 </view>
 
@@ -162,7 +174,7 @@
                     wx:for="{{row.cells}}"
                     wx:for-item="cell"
                     wx:for-index="ci"
-                    class="td num {{item.columns[ci].strong ? 'strong' : ''}}"
+                    class="td num stat-{{item.columns[ci].key}} {{item.columns[ci].strong ? 'strong' : ''}}"
                   >{{cell}}</view>
 
                   <!-- 区块标签：只画在色带第一行，悬在行顶部与上一行的交界处 -->
@@ -173,6 +185,7 @@
               </view>
             </block>
 
+            <view class="foot-note" wx:if="{{item.metricNote}}">{{item.metricNote}}</view>
             <view class="legend" wx:if="{{item.legend.length}}">
               <block wx:for="{{item.legend}}" wx:key="label">
                 <view class="legend-item" wx:if="{{item.label}}">
@@ -237,10 +250,10 @@
             </view>
           </block>
 
-          <!-- 篮球数据榜档：得分 / 篮板 / 助攻 / 抢断 / 盖帽（tierKind = leader） -->
+          <!-- 篮球球员榜：场均与赛季累计分开标识 -->
           <block wx:elif="{{tierKind === 'leader'}}">
             <view class="meta" wx:if="{{item.rankRows.length}}">
-              <text class="meta-main">{{item.name}} · {{tierLabel}} 前 {{item.rankRows.length}} 名</text>
+              <text class="meta-main nba-title">{{item.name}} · {{tierLabel}}</text>
               <text class="meta-sub" wx:if="{{updatedAt}}">更新于 {{updatedAt}}{{source ? '（' + source + '）' : ''}}</text>
             </view>
             <view class="season-note" wx:if="{{item.season}}">{{item.season}}</view>
@@ -254,7 +267,7 @@
               <view class="tr th">
                 <view class="th-pos">#</view>
                 <view class="th-player">球员</view>
-                <view class="th-val">场均</view>
+                <view class="th-val">{{leaderUnit}}</view>
               </view>
 
               <!-- 篮球榜不带球队信息，也没有对应的球员详情页 → 整行不可点 -->
@@ -279,9 +292,7 @@
             </view>
 
             <view class="foot-note">
-              {{tierLabel}}取上游官方统计的前 {{item.rankRows.length}} 名，数值为场均，按官方排序原样呈现、不重排。
-              赛季刚开始时可能还没生成，此时该档不会出现。
-              球员中文名来自自建词典，尚未收录的显示英文原名 —— 中英混排是正常现象。
+              {{tier === 'doubleDoubles' || tier === 'tripleDoubles' ? '按常规赛累计次数' : '按' + leaderUnit}}从高到低排列，展示前 {{item.rankRows.length}} 名。
             </view>
           </block>
 

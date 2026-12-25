@@ -37,20 +37,17 @@ function log(...args) {
   console.log('[scorers]', ...args)
 }
 
-async function getJSON(url) {
-  for (let attempt = 0; attempt < 3; attempt += 1) {
+async function getJSON(url, { attempts = 3, timeout = 30000 } = {}) {
+  for (let attempt = 0; attempt < attempts; attempt += 1) {
     try {
-      const controller = new AbortController()
-      const timer = setTimeout(() => controller.abort(), 30000)
       const res = await fetch(url, {
-        signal: controller.signal,
+        signal: AbortSignal.timeout(timeout),
         headers: { 'User-Agent': 'Mozilla/5.0' },
       })
-      clearTimeout(timer)
       if (!res.ok) throw new Error(`HTTP ${res.status}`)
       return await res.json()
     } catch (err) {
-      if (attempt === 2) return null
+      if (attempt + 1 === attempts) return null
       await new Promise((r) => setTimeout(r, 700 * (attempt + 1)))
     }
   }
@@ -190,8 +187,7 @@ async function collectFootball(previous, options = {}) {
  *       offensive.avgPoints / general.avgRebounds / offensive.avgAssists
  *       defensive.avgSteals / defensive.avgBlocks
  *     🔴 绝不自己按数值重排 —— 「只拉官方榜」是红线。
- *   · 一个榜一次请求（5 个榜 = 5 次），所以**必须带 6 小时闸门**，
- *     否则跟着 15 分钟一班跑，一天就打 480 次上游（赛季场均变化很慢，6 小时够了）。
+ *   · 常规轮次 5 个基础榜 + 3 个扩展榜，共用同一份快照和 6 小时闸门。
  *
  * ❌ 探测结论（2026-10-06，别再试）：
  *   · `/leaders`、`core ... /leaders`、`core ... /byathlete` 对篮球**全是 404**；
@@ -209,6 +205,18 @@ const LEADER_BOARDS = [
   { key: 'steals', name: '抢断榜', sort: 'defensive.avgSteals', cat: 'defensive', stat: 'avgSteals' },
   { key: 'blocks', name: '盖帽榜', sort: 'defensive.avgBlocks', cat: 'defensive', stat: 'avgBlocks' },
 ]
+
+// 老客户端会把 boards 内的所有指标都解释成场均，扩展榜单独存储。
+const EXTRA_BOARDS = [
+  { key: 'threes', name: '三分榜', cat: 'offensive', stat: 'avgThreePointFieldGoalsMade' },
+  { key: 'tripleDoubles', name: '三双榜', cat: 'general', stat: 'tripleDouble', count: true },
+  { key: 'doubleDoubles', name: '两双榜', cat: 'general', stat: 'doubleDouble', count: true },
+]
+
+// ESPN 按赛季结束年份索引，跨年后仍在同一赛季。
+function nbaSeasonYear(now = new Date()) {
+  return now.getUTCFullYear() + (now.getUTCMonth() >= 9 ? 1 : 0)
+}
 
 /**
  * 从 athlete.categories[] 里按「分类 + 统计项名」取值。
@@ -230,24 +238,38 @@ function statValue(a, names, cat, stat) {
   const c = (a.categories || []).find((x) => x.name === cat)
   const idx = (names[cat] || []).indexOf(stat)
   if (!c || idx < 0) return null
-  const v = Number((c.values || [])[idx])
+  const raw = (c.values || [])[idx]
+  if (raw == null || raw === '' || typeof raw === 'boolean') return null
+  const v = Number(raw)
   return Number.isFinite(v) ? v : null
 }
 
-async function fetchLeaderBoard(league, year, board, limit) {
+async function fetchLeaderBoard(league, year, board, limit, read, extra = false) {
+  const sort = board.sort || `${board.cat}.${board.stat}`
   const url = `${WEB_ESPN}/basketball/${league}/statistics/byathlete`
     + `?region=us&lang=en&contentorigin=espn&season=${year}&seasontype=${BASKET_SEASON_TYPE}`
-    + `&limit=${limit}&sort=${encodeURIComponent(board.sort)}`
-  const json = await getJSON(url)
-  if (!json) return null
+    + `&limit=${limit}&sort=${encodeURIComponent(sort)}`
+  const json = await read(url, extra ? { attempts: 1, timeout: 8000 } : undefined)
+  if (!Array.isArray(json?.athletes) || !json.athletes.length) return null
+  const sourceYear = json.requestedSeason?.year
+  if (/^\d{4}$/.test(sourceYear) && Number(sourceYear) !== Number(year)) return null
   const names = statIndexMap(json)
   const rows = []
-  ;(json.athletes || []).forEach((a, i) => {
+  const seen = new Set()
+  let previousValue = Infinity
+  for (const [i, a] of json.athletes.slice(0, limit).entries()) {
     const ath = a.athlete || {}
     const id = String(ath.id || '')
-    if (!id) return
     const v = statValue(a, names, board.cat, board.stat)
-    if (v == null) return
+    if (extra) {
+      // 三双等榜单在赛季初可能不足 20 人。零值不入榜，排序失效不自行重排。
+      if (v == null || v < 0 || v > previousValue || (board.count && !Number.isInteger(v))) return null
+      previousValue = v
+      if (v === 0) continue
+      if (!id || seen.has(id) || !(ath.displayName || ath.shortName)) return null
+      seen.add(id)
+    }
+    if (!id || v == null) continue
     rows.push({
       pos: i + 1,
       i: id,
@@ -256,7 +278,7 @@ async function fetchLeaderBoard(league, year, board, limit) {
       z: zhNames.playerZh(id) || '',
       v,
     })
-  })
+  }
   if (!rows.length) return null
   return {
     key: board.key,
@@ -270,19 +292,30 @@ async function fetchLeaderBoard(league, year, board, limit) {
  * 抓一个篮球赛事的赛季数据榜。
  * ⚠️ 当年份的常规赛还没开始（0 人）就回落上一个赛季，并把真实赛季标签带出去。
  */
-async function fetchBasketLeaders(league, thisYear, limit) {
+async function fetchBasketLeaders(league, thisYear, limit, read = getJSON) {
   for (const year of [thisYear, thisYear - 1, thisYear - 2]) {
     const boards = []
     for (const b of LEADER_BOARDS) {
       // eslint-disable-next-line no-await-in-loop
-      const t = await fetchLeaderBoard(league, year, b, limit)
-      if (t) boards.push(t)
+      const t = await fetchLeaderBoard(league, year, b, limit, read)
+      if (t && (!boards.length || t.season === boards[0].season)) boards.push(t)
     }
     if (boards.length) {
+      // 只对已确认的赛季请求扩展榜，三榜并行，单项失败不影响其他榜单。
+      const extra = await Promise.all(EXTRA_BOARDS.map(async b => {
+        try {
+          const t = await fetchLeaderBoard(league, year, b, limit, read, true)
+          if (t && t.season === boards[0].season) return t
+        } catch (err) {
+          log(`NBA ${b.name}：${err.message}`)
+        }
+        return null
+      }))
       return {
         kind: 'leaders',
         season: boards[0].season,
         boards,
+        extraBoards: extra.filter(Boolean),
       }
     }
   }
@@ -324,12 +357,12 @@ async function main(options = {}) {
   } else
   if (reusableBasket(prevNba)) {
     tables.nba = {...prevNba,fetchedAt:prevNba.fetchedAt||prev.generatedAt}
-    available.push(`NBA 数据榜 ${prevNba.boards.length} 榜（距上次 ${Math.round(prevAge / 60000)} 分钟，未重抓）`)
+    available.push(`NBA 数据榜 ${prevNba.boards.length + (prevNba.extraBoards?.length || 0)} 榜（距上次 ${Math.round(prevAge / 60000)} 分钟，未重抓）`)
   } else {
-    const nba = await fetchBasketLeaders('nba', new Date().getUTCFullYear() + 1, 20)
+    const nba = await fetchBasketLeaders('nba', nbaSeasonYear(), 20)
     if (nba && nba.boards.length) {
       tables.nba = {...nba,fetchedAt:new Date().toISOString()}
-      available.push(`NBA 数据榜 ${nba.boards.length} 榜 / ${nba.season}`)
+      available.push(`NBA 数据榜 ${nba.boards.length + nba.extraBoards.length} 榜 / ${nba.season}，扩展榜：${nba.extraBoards.map(b => b.name).join('、') || '无有效数据'}`)
     } else {
       failed.push('NBA 数据榜')
       if(prevNba)tables.nba={...prevNba,stale:true}
@@ -376,4 +409,4 @@ if(require.main===module)main().catch((err) => {
   console.error('[scorers] 未预期错误：', err && err.stack ? err.stack : err)
   process.exit(1)
 })
-module.exports={TARGETS,buildTable,collectFootball,fetchBasketLeaders,reusableBasket,main}
+module.exports={TARGETS,buildTable,collectFootball,fetchBasketLeaders,nbaSeasonYear,reusableBasket,main}

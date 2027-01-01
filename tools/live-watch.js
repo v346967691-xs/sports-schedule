@@ -179,8 +179,10 @@ async function scan(comps) {
       for (const ev of evs) {
         const st = ev.status && ev.status.type && ev.status.type.state
         const comp = (ev.competitions && ev.competitions[0]) || null
+        const outcome = matchStatus.fromEspn(ev.status && ev.status.type)
+        if (matchStatus.obsoleteAsianCup({comp:c.key, slug:c.league, start:comp?.date || ev.date})) continue
         // 只保留时间窗内的赛事做候选（不论它现在是未开始/进行中/已结束）
-        if (comp && st === 'pre' && matchStatus.fromEspn(ev.status && ev.status.type).status === 'upcoming'
+        if (comp && st === 'pre' && outcome.status === 'upcoming' && !matchStatus.postponed(outcome)
           && nearStart(comp.date || ev.date, now)) found[c.key] = 1
         if (st !== 'in' && st !== 'post') continue
         if (st === 'in') found[c.key] = 1
@@ -191,8 +193,8 @@ async function scan(comps) {
         if (!h || !a) continue
         const row = {
           id: `${c.key}-${ev.id}`,
-          st: matchStatus.fromEspn(ev.status && ev.status.type).status,
-          stt: matchStatus.fromEspn(ev.status && ev.status.type).statusText || zhLiveStatus(c.sport, st, ev.status && ev.status.type && ev.status.type.shortDetail),
+          st: outcome.status,
+          stt: outcome.statusText || zhLiveStatus(c.sport, st, ev.status && ev.status.type && ev.status.type.shortDetail),
           hs: Number(h.score) || 0,
           as: Number(a.score) || 0,
         }
@@ -236,7 +238,8 @@ async function scanTennis() {
             if (/qualif/i.test(game.round && game.round.displayName || '')) continue
             const state = game.status && game.status.type && game.status.type.state
             const start = Date.parse(game.date || '')
-            trackStart(tour, game.date, matchStatus.fromEspn(game.status && game.status.type).status)
+            const parsed = matchStatus.fromEspn(game.status && game.status.type)
+            if (!matchStatus.postponed(parsed)) trackStart(tour, game.date, parsed.status)
             if (!Number.isFinite(start) || (state !== 'in' && !(state === 'post' && start >= now - 12 * 3600000))) continue
             const players = game.competitors || []
             const h = players.find(x => x.homeAway === 'home') || players[0]
@@ -244,11 +247,10 @@ async function scanTennis() {
             if (!h || !a) continue
             const number = x => x == null || x === '' || !Number.isFinite(Number(x)) ? null : Number(x)
             const ls = { h: (h.linescores || []).map(x => number(x.value)), a: (a.linescores || []).map(x => number(x.value)) }
-            const outcome=game.status&&game.status.type||{}
             const winner=players.find(player=>player.winner===true)
             const row = {
-              id: `${tour}-${game.id}`, st: matchStatus.fromEspn(outcome).status,
-              stt: matchStatus.fromEspn(outcome).statusText || (state === 'in' ? `第${game.status?.period || 1}盘进行中` : '已结束'),
+              id: `${tour}-${game.id}`, st: parsed.status,
+              stt: parsed.statusText || (state === 'in' ? `第${game.status?.period || 1}盘进行中` : '已结束'),
               hs: tennisScore(h),
               as: tennisScore(a),
             }

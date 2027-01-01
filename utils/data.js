@@ -11,6 +11,7 @@
  */
 
 const snapshot = require('./snapshot')
+const matchStatus = require('./match-status')
 const nbaNames = require('./nba-names')
 const nbaPlayers = require('./nba-players')
 const footballPlayers = require('./football-players')
@@ -97,6 +98,7 @@ let tennisRankings = (() => {
 
 let cache = null
 let scopedMatches = null
+let scopedWithPostponed = null
 let scopedSource = null
 let scopedWeekly = null
 
@@ -132,14 +134,16 @@ function applyLive() {
   const ids = Object.keys(liveMap)
   if (!ids.length) return 0
   let n = 0
-  matches().forEach((m) => {
+  matches(true).forEach((m) => {
     const p = liveMap[m.id]
     if (!p) return
     const at = Date.parse(p.at || liveGeneratedAt)
     const base = Date.parse(meta.generatedAt || '')
     // 半小时批次之间保留最新已知比分，视图另标“待更新”；仍拒绝倒退和未来时间。
     if (!Number.isFinite(at) || at < base || at < (m._liveAt || 0) || Date.now() - at > 45 * 60000 || at > Date.now() + 60000) return
+    const wasPostponed = matchStatus.postponed(m)
     if (p.st) m.status = p.st
+    if (wasPostponed && (p.st === 'live' || p.st === 'finished') && p.stt == null) m.statusText = ''
     if (p.stt != null && !(catOf(m.comp)==='tennis'&&p.stt==='已结束'&&/退赛|不战|retir|walk.?over/.test(m.statusText||''))) m.statusText = p.stt
     if(catOf(m.comp)==='tennis'){
       if(p.sd){m.home.seed=p.sd[0];m.away.seed=p.sd[1]}
@@ -152,7 +156,8 @@ function applyLive() {
       if (catOf(m.comp) === 'tennis') m.sets = p.ls
       else m.linescores = p.ls
     }
-    Object.assign(m,require('./match-status').normalize(m))
+    Object.assign(m,matchStatus.normalize(m))
+    if (wasPostponed !== matchStatus.postponed(m)) scopedSource = null
     if(m.status!=='finished')delete m.winnerId
     m._liveAt = at
     n += 1
@@ -170,7 +175,7 @@ function needsLivePoll(match) {
   const near = m => m.status === 'live' || (m.status === 'upcoming'
     && Date.parse(m.start) - Date.now() <= 30 * 60000
     && Date.parse(m.start) - Date.now() >= -6 * 3600000)
-  return match ? near(match) : matches().some(near)
+  return match ? matchStatus.schedulable(match) && near(match) : matches().some(near)
 }
 
 /**
@@ -219,7 +224,7 @@ async function refreshLive(force) {
  *    解码结果缓存在 cache 里，只在第一次读的时候解一次。
  *    （云端 schedule_cache 里还是老格式的扁平数组，decodeSnapshot 会原样返回。）
  */
-function matches() {
+function matches(includePostponed = false) {
   if (!cache) {
     try {
       // eslint-disable-next-line
@@ -234,11 +239,13 @@ function matches() {
   // 保留比赛对象引用，实时比分原地更新后仍立即可见。
   if (scopedSource !== cache || scopedWeekly !== tennisRankings.weekly) {
     const scope = require('./tennis-scope')
-    scopedMatches = cache.filter(m => scope.allows(m, tennisRankings.weekly))
+    // 两种快照共用同一入口。普通延期保留详情、关注关系及后续补丁，退出赛程列表。
+    scopedWithPostponed = cache.filter(m => !matchStatus.obsoleteAsianCup(m) && scope.allows(m, tennisRankings.weekly))
+    scopedMatches = scopedWithPostponed.filter(m => !matchStatus.postponed(m))
     scopedSource = cache
     scopedWeekly = tennisRankings.weekly
   }
-  return scopedMatches.slice()
+  return (includePostponed ? scopedWithPostponed : scopedMatches).slice()
 }
 
 function categories() {
@@ -271,7 +278,7 @@ function catOf(compKey) {
 }
 
 function findMatch(id) {
-  const current = matches().find((m) => m.id === id)
+  const current = matches(true).find((m) => m.id === id)
   const archived = tennisEventArchive.find(m => m.id === id && require('./tennis-scope').allows(m, tennisRankings.weekly) && Date.parse(m.eventEnd || m.start) + 30 * 86400000 >= Date.now())
   if (current && archived && tennisEventArchiveAt > Math.max(current._liveAt || 0, Date.parse(meta.generatedAt) || 0)) {
     return tennisEvent.mergeRows([current], [archived])[0]
@@ -282,12 +289,12 @@ function findMatch(id) {
 
 function tennisEventRows() {
   const older = [], newer = []
-  matches().filter(m => m.comp === 'atp' || m.comp === 'wta').forEach(match => {
+  matches(true).filter(m => m.comp === 'atp' || m.comp === 'wta').forEach(match => {
     const observedAt = Math.max(match._liveAt || 0, Date.parse(meta.generatedAt) || 0)
     ;(observedAt >= tennisEventArchiveAt ? newer : older).push(match)
   })
   return tennisEvent.mergeRows(tennisEvent.mergeRows(older, tennisEventArchive), newer)
-    .filter(m => require('./tennis-scope').allows(m, tennisRankings.weekly))
+    .filter(m => !matchStatus.postponed(m) && require('./tennis-scope').allows(m, tennisRankings.weekly))
 }
 
 function tennisEvents() {

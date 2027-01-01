@@ -94,8 +94,7 @@ const COMPETITIONS = [
   //       剔除后这几路不再抓取、不进快照、不进分类页与关注页。
   //    ⚠️ 重新加回时别只改这里：`standings.js` / `scorers.js` / `match-detail.js` / `tools/player-names.js`
   //       / `tools/teams-tier.js` / `pages/teams/teams.js` / `utils/competition-format.js` 都要跟着改。
-  // 亚洲杯：2027-01-07 开赛（沙特）。ESPN 已经放了 48 场小组赛，但要等抓取窗口
-  // 推到 2027-01 才会进快照（约 2026-12-17）——空赛事入口会自动隐藏，不用管
+  // 沙特男足亚洲杯改至 2027-12-23 开赛，旧档期在合并回退数据后统一排除。
   { key: 'asiacup', source: 'espn', sport: 'soccer', cat: 'football', name: '亚洲杯', full: '亚足联亚洲杯（沙特 2027）', espn: 'afc.asian.cup', accent: '#B8860B' },
   // ⚠️ 两个 U17 世界杯都是「赛会制 + 短期窗口」：开赛前 45 天才会进入抓取窗口，
   //    平时这两项是空的（空的赛事入口会自动隐藏，不会白屏）
@@ -1066,7 +1065,7 @@ async function main() {
   // 上游覆盖不到的赛事走补录表，详见 tools/manual-matches.js
   const manualRows = mergeManual([...kept, ...fetched], metaRange)
 
-  let all = [...kept, ...fetched, ...manualRows].filter(m => require('../utils/tennis-scope').allows(m))
+  let all = [...kept, ...fetched, ...manualRows].filter(m => !matchStatus.obsoleteAsianCup(m) && require('../utils/tennis-scope').allows(m))
     .sort((a, b) => (a.start < b.start ? -1 : a.start > b.start ? 1 : 0))
 
   // 国内平台逐场节目单用于精确匹配；ATP/WTA 则按官方巡回赛和赛事版权范围匹配。

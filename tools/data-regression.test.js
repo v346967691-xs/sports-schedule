@@ -539,7 +539,8 @@ test('schedule tabs separate all competitions and keep overnight live games', ()
   const real = createRequire(path.join(__dirname, '../utils/data.js'))
   const fixtures = comps.flatMap(c => ['upcoming', 'live', 'finished'].map(status => ({
     id: `${c.key}-${status}`, comp: c.key, status,
-    start: new Date(Date.now() + (status === 'upcoming' ? 3600000 : -10800000)).toISOString(),
+    // 造正常比赛，避免测试恰好在沙特亚洲杯作废的旧档期运行。
+    start: c.key === 'asiacup' ? '2027-12-23T13:00:00Z' : new Date(Date.now() + (status === 'upcoming' ? 3600000 : -10800000)).toISOString(),
     date: status === 'live' ? fmt.shiftDay(today, -1) : today, time:'12:00', stage:'',
     home: {id:`${c.key}-home`,name:'Home',score:status==='upcoming'?null:1},
     away: {id:`${c.key}-away`,name:'Away',score:status==='upcoming'?null:0},

@@ -128,7 +128,19 @@ function normalize(row) {
     o.headline = p.headline
     o.briefs = p.briefs || []
   } else if (p.mode === 'preview' && p.preview) {
-    o.preview = p.preview
+    // 历史前瞻早于赛程更新，不能让已撤下或已延期的比赛从快报重新出现。
+    const status = require('./match-status')
+    const source = p.preview.items || []
+    const items = source.filter(item => {
+      const id = String(item.matchId || '')
+      const comp = id.split('-')[0]
+      if (status.obsoleteAsianCup({id, comp, date: item.time})) return false
+      return !id || !status.postponed(require('./data').findMatch(id))
+    })
+    if (items.length === source.length) return {...o, preview:p.preview}
+    if (!items.length) return null
+    const groups = (p.preview.groups || []).map(g => ({...g, count:items.filter(i => i.group === g.key).length})).filter(g => g.count)
+    o.preview = {...p.preview, items, groups}
   } else {
     o.note = p.note || ''
   }

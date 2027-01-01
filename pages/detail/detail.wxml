@@ -18,8 +18,8 @@
 
   <view class="score-card">
     <view class="score-time">
-      <view class="score-clock">{{match.time}}</view>
-      <view class="score-day">{{match._dayLabel}}</view>
+      <view class="score-clock">{{match._postponed ? '待定' : match.time}}</view>
+      <view class="score-day" wx:if="{{!match._postponed}}">{{match._dayLabel}}</view>
     </view>
 
     <view class="score-line"></view>
@@ -101,7 +101,7 @@
   </view>
 
   <!-- 赛前说明：未开赛时下面只有近况与交锋两块，得说清楚，否则像是没加载出来 -->
-  <view class="pre-tip" wx:if="{{detail.isPre && detail.hasForm}}">
+  <view class="pre-tip" wx:if="{{detail.isPre && detail.hasForm && !match._postponed}}">
     <view class="pre-tip-title">赛前预览</view>
     <view class="pre-tip-desc">开赛后这里会换成实时事件与技术统计</view>
   </view>
@@ -445,7 +445,7 @@
       </view>
       <button class="btn primary share-btn" open-type="share">分享赛果</button>
     </view>
-    <view class="match-notifications" wx:if="{{isFav && (match.status === 'upcoming' || match.status === 'live')}}">
+    <view class="match-notifications" wx:if="{{isFav && !match._postponed && (match.status === 'upcoming' || match.status === 'live')}}">
       <view class="match-notifications-title">比赛通知</view>
       <view class="match-notifications-note">赛果确认后发送；1小时提醒可能延迟</view>
       <view class="notification-state-row" wx:if="{{canRequestPre60}}">

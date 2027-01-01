@@ -44,6 +44,10 @@ test('basketball series uses source series wins, not game points; future blank s
  const future=match(2,'B','A',{status:'upcoming',format:{...f,completed:false,wins:{},winnerId:''}})
  const tie=format.seriesCards([first,future])[0]
  assert.equal(tie.headline,'4 – 2');assert.equal(tie.entry.winnerId,'A');assert.equal(tie.games.length,2)
+ const summary=wins=>format.seriesCards([{...future,format:{...future.format,wins}}])[0]
+ assert.equal(summary({A:0,B:0}).headline,'局分待更新')
+ assert.equal(summary({A:1,B:0}).entry.hasSeriesScore,true)
+ assert.equal(summary({A:1,B:0}).games[0].hasScore,false)
 })
 test('ESPN extraction reuses scoreboard fields for round, leg, series and play-in routes, with snapshot backward compatibility',()=>{
  const comp={key:'lib',sport:'soccer',espn:'lib'},sides=[{id:'A'},{id:'B'}]

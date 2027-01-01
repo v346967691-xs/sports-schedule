@@ -139,7 +139,7 @@ async function run() {
   check('云 SDK 已固化进 miniprogram_npm（不依赖构建 npm）',
     fs.existsSync(path.join(ROOT, 'miniprogram_npm/@tencent-ai/workbuddy-cloud-sdk/miniprogram.js')))
 
-  // ⚠️ 入口数可能**少于** meta —— 赛会制赛事（亚洲杯 2027-01 才开赛）在抓取窗口外
+  // ⚠️ 入口数可能**少于** meta —— 赛会制赛事（如亚洲杯）在抓取窗口外
   // 一场比赛都没有，卡片只能写「暂未公布未来赛程」，所以直接不占入口位。
   // 不写死数字，只保证「有比赛的赛事一个都不少」。
   check('首页：有比赛的赛事都有入口（未进窗口的不占位）',
@@ -252,13 +252,22 @@ async function run() {
     catKeys.length >= 9 && ['csl', 'epl', 'ucl', 'uel', 'chn'].every((k) => catKeys.indexOf(k) > -1),
     `赛事 ${catKeys.length} 项：${catKeys.join(',')}`)
   schOpts.onCompTap.call(ctxSch, { currentTarget: { dataset: { key: 'chn' } } })
+  schOpts.onModeTap.call(ctxSch, {currentTarget:{dataset:{mode:'upcoming'}}})
   const chnMatches = matchRows(ctxSch.data.rows)
-  check('赛程页：中国国字号能筛选出来', ctxSch.data.activeComp === 'chn' && chnMatches.length > 0, `${chnMatches.length} 场`)
+  const chnUpcoming = allData.upcoming({comps:['chn'], status:'upcoming'})
+  check('赛程页：中国国字号待赛列表与实际赛程一致', ctxSch.data.activeComp === 'chn'
+    && ctxSch.data.totalMatches === chnUpcoming.length
+    && chnMatches.every(r => chnUpcoming.some(m => m.id === r.match.id)), `${chnUpcoming.length} 场`)
   check('赛程页：中国场次都含中国队', chnMatches.every((r) => /^中国/.test(r.match.home.zhName) || /^中国/.test(r.match.away.zhName)),
     chnMatches.length ? `${chnMatches[0].match.home.zhName} vs ${chnMatches[0].match.away.zhName}` : '')
   schOpts.onCompTap.call(ctxSch, { currentTarget: { dataset: { key: 'chn' } } })
 
   // 三个状态 tab 独立，未开始页没有比赛时不混入赛果。
+  schOpts.onCompTap.call(ctxSch, { currentTarget: { dataset: { key: 'asiacup' } } })
+  const asianUpcoming = allData.upcoming({comps:['asiacup'], status:'upcoming'})
+  check('赛程页：亚洲杯空档期显示改期说明，有新赛程后恢复列表',
+    ctxSch.data.totalMatches === asianUpcoming.length
+    && ctxSch.data.asianCupRescheduled === (!asianUpcoming.length && require('../utils/format').todayStr() < '2027-12-23'))
   schOpts.onCatTap.call(ctxSch, { currentTarget: { dataset: { key: 'esports' } } })
   schOpts.onModeTap.call(ctxSch, { currentTarget: { dataset: { mode: 'upcoming' } } })
   s = ctxSch.data
@@ -1079,13 +1088,15 @@ async function run() {
   check('数据层：国际友谊赛已进快照且队名有中文',
     frMs.length > 0 && frMs.every((m) => /[一-龥]/.test(m.home.zh || '') && /[一-龥]/.test(m.away.zh || '')),
     frMs.length ? `${frMs.length} 场，例：${frMs[0].home.zh} vs ${frMs[0].away.zh}` : '窗口内暂无场次')
-  // 亚洲杯 2027-01 开赛，45 天窗口到 2026-11-23 才会推到 → 现在多半是空的。
+  // 亚洲杯已改至 2027-12-23 开赛，进入抓取窗口前允许为空。
   // 但一旦抓到，淘汰赛对阵是 "Group A Winner" 这类占位串，必须已汉化。
   const acMs = dataMod.matches().filter((m) => m.comp === 'asiacup')
+  check('亚洲杯和国字号：旧档期及延期场次均未进入列表',
+    dataMod.matches().every(m => require('../utils/match-status').schedulable(m)))
   check('数据层：亚洲杯进窗口后队名无英文残留（含淘汰赛占位）',
     acMs.length === 0
     || acMs.every((m) => /[一-龥]/.test(m.home.zh || '') && /[一-龥]/.test(m.away.zh || '')),
-    acMs.length ? `${acMs.length} 场，例：${acMs[0].home.zh} vs ${acMs[0].away.zh}` : '尚未进抓取窗口（2027-01 开赛）')
+    acMs.length ? `${acMs.length} 场，例：${acMs[0].home.zh} vs ${acMs[0].away.zh}` : '尚未进抓取窗口')
   check('中文名：淘汰赛占位对阵已汉化',
     zhMod.placeholderZh('Group A Winner') === 'A 组第 1'
     && zhMod.placeholderZh('Group F 2nd Place') === 'F 组第 2'

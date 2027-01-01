@@ -71,7 +71,7 @@ async function discover(){
   return JSON.parse(stdout.trim())
 }
 function makePlan({matches,snapshotAt,sources,details={},stats={},now=Date.now(),sha,expected=[],healthy=true,worldsSig=''}){
-  matches=matches.filter(m=>require('../utils/tennis-scope').allows(m))
+  matches=matches.filter(m=>require('../utils/match-status').schedulable(m) && require('../utils/tennis-scope').allows(m))
   const snapshotTime=Date.parse(snapshotAt)
   const base={version:VERSION,sha,createdAt:new Date(now).toISOString(),ready:false,
     maintenanceAt:new Date(Number.isFinite(snapshotTime)?Math.min(now+HOUR,snapshotTime+90*MIN):now).toISOString(),
@@ -121,6 +121,7 @@ async function record(cloud,{now=Date.now(),sha,healthy=true,worldsSignature:rea
     const patchAt=Date.parse(p.at||live.generated_at)
     if(!Number.isFinite(patchAt)||patchAt<Date.parse(snapshot.generated_at)||patchAt>now)continue
     m.status=p.st||m.status
+    if(p.stt!=null)m.statusText=p.stt
     if(p.hs!=null)m.home.score=p.hs;if(p.as!=null)m.away.score=p.as
   }
   const expected=require('./live-watch').expectedSources()

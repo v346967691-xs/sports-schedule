@@ -5,7 +5,7 @@ module.exports = {
   },
   templateId(kind) { return kind === 'result' ? this.templates.result : ['pre60', 'kickoff'].includes(kind) ? this.templates.kickoff : '' },
   kindsFor(match, now = Date.now()) {
-    if (!match || !match.comp || !Date.parse(match.start || '')) return []
+    if (!require('./match-status').schedulable(match) || !match.comp || !Date.parse(match.start || '')) return []
     if (match.status === 'upcoming') return ['result']
     if (match.status === 'live') return ['result']
     return []

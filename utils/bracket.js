@@ -82,7 +82,7 @@ function makeNode(m) {
     name: view.nameOf(t),
     abbr: (t && t.abbr) || '',
     color: (t && t.color) || '#8A93A6',
-    score: t && typeof t.score === 'number' ? t.score : null,
+    score: (finished || m.status === 'live') && t && typeof t.score === 'number' ? t.score : null,
     win: false,
   })
   const rows = [teamOf(m.home, 0), teamOf(m.away, 1)]

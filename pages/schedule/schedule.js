@@ -384,6 +384,8 @@ Page({
       rows: this.buildRows(shownGroups),
       totalGroups: this.allGroups.length,
       totalMatches: list.length,
+      asianCupRescheduled: activeComp === 'asiacup' && mode === 'upcoming' && !teamFilter
+        && !list.length && fmt.todayStr() < '2027-12-23',
       stageChips,
       stageFilter: stage,
       tournamentChips,

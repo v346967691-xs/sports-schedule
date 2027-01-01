@@ -18,7 +18,7 @@ function tennisRound(match) {
 }
 
 function tennisEntries(matches) {
-  return (matches || []).filter(match=>tennis.isTennis(match)&&require('./match-status').normalize(match).status!=='canceled').map(match => {
+  return (matches || []).filter(match=>tennis.isTennis(match)&&!require('./match-status').postponed(match)&&require('./match-status').normalize(match).status!=='canceled').map(match => {
     match=require('./match-status').normalize(match)
     match = require('./tennis-result').display(match)
     const round = tennisRound(match)
@@ -26,7 +26,7 @@ function tennisEntries(matches) {
     const sides = ['home', 'away'].map(side => {
       const player = match[side] || {}
       return { id: String(player.id || ''), name: validPlayer(player.id) ? require('./tennis-names').displayName(player.name,view.nameOf(player)) : '待定',
-        score: typeof player.score === 'number' ? player.score : null, retired:!!player.retired, seed:player.seed || null }
+        score: match.status !== 'upcoming' && typeof player.score === 'number' ? player.score : null, retired:!!player.retired, seed:player.seed || null }
     })
     let winnerId = ''
     if (match.status === 'finished') {

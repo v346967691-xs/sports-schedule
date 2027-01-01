@@ -101,7 +101,7 @@ const RESULT_MAX_LAG_MS = 8 * 3600 * 1000
 
 function expired(match, kind, now = Date.now()) {
   if (kind === 'pre15') return true // 停用旧队列；不能把旧授权转成其他种类。
-  if (!match || !match.comp) return true
+  if (!require('../utils/match-status').schedulable(match) || !match.comp) return true
   const start = Date.parse(match.start || '')
   // 开赛时间不可解析：原来对 result 放行（`kind !== 'result'` → false），等于无条件发。
   if (!Number.isFinite(start)) return true

@@ -4,7 +4,7 @@ const BEIJING_OFFSET = 8 * 60 * 60 * 1000
 const CATEGORY_ZH = { football: '足球', basketball: '篮球', esports: '电竞' }
 
 function isDue(match, now = Date.now(), kind = '') {
-  if (!match || !match.comp) return false
+  if (!require('./match-status').schedulable(match) || !match.comp) return false
   if (kind === 'result') {
     const hasScore = (side) => side && side.score !== null && side.score !== undefined
       && String(side.score).trim() !== '' && Number.isFinite(Number(side.score))

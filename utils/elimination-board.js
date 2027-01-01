@@ -1,6 +1,14 @@
 /** 共用交互控制器；兼容旧球队签表与网球标准节点，只画确认的晋级线。 */
 const tree = require('./tournament-bracket')
 const windowed = require('./bracket-window')
+const { beijingParts } = require('./snapshot')
+
+function timeLabel(node) {
+  const ms = Date.parse(node.start || '')
+  if (!Number.isFinite(ms)) return node.timeLabel || node.time || ''
+  const { date, time } = beijingParts(ms / 1000)
+  return `${date.slice(5)} ${time}`
+}
 function normalize(source, context) {
   if (!source || context === 'msi') return null
   if ((source.nodes || []).some(node => node.sides)) return source
@@ -13,7 +21,7 @@ function normalize(source, context) {
     const label=labels[require('./bracket').koIndexOf(column.label)] || column.label
     return {id:node.id, matchIds:[node.id], round:{order:index,label}, sides, winnerId, summaryLabel:node.bo ? `BO${node.bo} · 系列赛局分` : '',
       status:node.status || (node.finished ? 'finished' : 'upcoming'), statusText:node.statusText || (node.finished ? '已结束' : ''),
-      start:node.start, timeLabel:node.timeLabel || `${String(node.start || '').slice(5,10)} ${node.time || ''}`.trim()}
+      start:node.start, timeLabel:timeLabel(node)}
   }))
   return entries.length ? tree.build(entries) : null
 }

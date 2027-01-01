@@ -32,7 +32,8 @@
 //       窗口内 fin = 0 → mode 落成 'preview'（前瞻），用户看到的就是「没赛事」。
 //    → 现在由 brief-push.js 先读云端 schedule_cache 再用 setMatches() 覆盖；
 //      读不到云端时才回落到这份本地快照（有总比没有强）。
-let M = require('../utils/snapshot').decodeSnapshot(require('../data/matches.js'))
+const { schedulable } = require('../utils/match-status')
+let M = require('../utils/snapshot').decodeSnapshot(require('../data/matches.js')).filter(schedulable)
 const { pick } = require('./brief-score.js');
 
 /**
@@ -40,7 +41,7 @@ const { pick } = require('./brief-score.js');
  * @param {Array} list 扁平赛程数组（云端 schedule_cache 里就是这种形状）
  */
 function setMatches(list) {
-  if (Array.isArray(list) && list.length) M = list
+  if (Array.isArray(list) && list.length) M = list.filter(schedulable)
   return M.length
 }
 

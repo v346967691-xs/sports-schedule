@@ -17,7 +17,7 @@ function result(m) {
 function card(m) {
   const f=meta(m), winner=result(m)
   return {id:m.id,title:f.roundLabel || view.roundLabel(m.stage,'') || '对阵',home:name(m.home),away:name(m.away),
-    homeScore:num(m.home.score),awayScore:num(m.away.score),hasScore:num(m.home.score)!==null && num(m.away.score)!==null,
+    homeScore:num(m.home.score),awayScore:num(m.away.score),hasScore:['live','finished'].includes(m.status) && num(m.home.score)!==null && num(m.away.score)!==null,
     homeWin:winner===String(m.home.id),awayWin:winner===String(m.away.id),status:m.status,
     time:`${m.date || String(m.start || '').slice(0,10)} ${m.time || ''}`.trim(),
     statusText:m.status==='finished'?'已结束':m.status==='live'?'进行中':m.statusText || '未开始',
@@ -113,6 +113,7 @@ function seriesCards(matches) {
       if(complete){scores=ids.map(id=>list.reduce((sum,m)=>sum+(String(m.home.id)===id?m.home.score:m.away.score),0));finished=true;winner=f.winnerId || ''}
     }else{
       scores=ids.map(id=>num((f.wins || {})[id]));finished=f.completed===true;winner=f.winnerId || ''
+      if (!finished && list.every(m=>m.status==='upcoming') && scores.every(n=>n===0)) scores=[null,null]
     }
     const totalKnown=scores.every(n=>n!==null)
     const headline=totalKnown?`${scores[0]} – ${scores[1]}`:f.type==='two-leg'?'待汇总':'局分待更新'
@@ -121,7 +122,7 @@ function seriesCards(matches) {
       caption:f.type==='two-leg'?'两回合总比分':`系列赛局分${f.total?` · BO${f.total}`:''}`,
       note:f.type==='two-leg'&&!totalKnown?'待两回合赛果齐全后汇总；不将单回合比分当总比分。':'',
       penalties:Array.isArray(f.penalties)&&f.penalties.every(n=>num(n)!==null)?`点球 ${ids.map(id=>f.penalties[[latest.home,latest.away].findIndex(t=>String(t.id)===id)]).join(' – ')}`:'',
-      games:list.map(card),entry:{...entry(node,{order:f.roundOrder || 1,label:f.roundLabel || '已公布对阵'},scores),winnerId:winner,matchIds:list.map(m=>m.id),summaryLabel:f.type==='two-leg'?'两回合总比分':'系列赛局分'}}
+      games:list.map(card),entry:{...entry(node,{order:f.roundOrder || 1,label:f.roundLabel || '已公布对阵'},scores),hasSeriesScore:totalKnown && scores.some(n=>n>0),winnerId:winner,matchIds:list.map(m=>m.id),summaryLabel:f.type==='two-leg'?'两回合总比分':'系列赛局分'}}
   }).filter(Boolean)
 }
 function standingsTab(table,matches,cat,comp) {

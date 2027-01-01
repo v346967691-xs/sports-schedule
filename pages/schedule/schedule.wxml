@@ -188,9 +188,10 @@
 
   <view class="empty" wx:if="{{!rows.length && !loadError}}">
     <view class="empty-title">
-      {{mode === 'upcoming' ? '暂无已公布的未来赛程' : mode === 'live' ? '暂无进行中的比赛' : '暂无已结束的比赛'}}
+      {{asianCupRescheduled ? '亚洲杯已改期' : mode === 'upcoming' ? '暂无已公布的未来赛程' : mode === 'live' ? '暂无进行中的比赛' : '暂无已结束的比赛'}}
     </view>
-    <view class="empty-desc">
+    <view class="empty-desc" wx:if="{{asianCupRescheduled}}">沙特亚洲杯将于 2027 年 12 月 23 日开赛。具体对阵将在赛前更新。</view>
+    <view class="empty-desc" wx:else>
       {{mode === 'upcoming'
         ? '该项赛事正处于赛季间歇期，官方尚未放出新的日程。可以先切换到「已结束」查看最近战绩。'
         : mode === 'live'

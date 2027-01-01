@@ -80,11 +80,12 @@ function decorate(m) {
   const awayWin = m._isRetirement ? !!officialWinner && String(m.away.id) === String(officialWinner) : m.status === 'finished' && typeof m.home.score === 'number' && typeof m.away.score === 'number' && m.away.score > m.home.score
   const hasScore = ['live','finished'].includes(m.status) && typeof m.home.score === 'number' && typeof m.away.score === 'number'
 
+  const postponed = require('./match-status').postponed(m)
   let statusLabel = m.statusText
   let statusHint = ''
   if (m.status === 'upcoming') {
-    statusLabel = /延期|延迟|暂停/.test(m.statusText||'') ? m.statusText : isEsports && m.bo ? `BO${m.bo}` : '未开始'
-    statusHint = fmt.countdownText(m.start)
+    statusLabel = postponed ? '已延期' : /延迟|暂停/.test(m.statusText||'') ? m.statusText : isEsports && m.bo ? `BO${m.bo}` : '未开始'
+    if (!postponed) statusHint = fmt.countdownText(m.start)
   } else if (m.status === 'live') {
     statusLabel = m.statusText || '进行中'
     statusHint = ''
@@ -129,6 +130,7 @@ function decorate(m) {
     _dayLabel: fmt.dayLabel(m.date),
     _weekday: fmt.weekdayLabel(m.date),
     _statusLabel: statusLabel,
+    _postponed: postponed,
     _statusHint: statusHint,
     _isTennis: isTennis,
     _tournamentTitle: tournamentTitle,

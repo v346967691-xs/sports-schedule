@@ -56,7 +56,8 @@ function previewScore(m, nowMs) {
  */
 function pick(list, nowMs, includeLive, topN) {
   return list
-    .filter((m) => (includeLive ? m.status !== 'finished' : m.status === 'upcoming'))
+    .filter(require('../utils/match-status').schedulable)
+    .filter((m) => m.status === 'upcoming' || (includeLive && m.status === 'live'))
     .map((m) => {
       const r = previewScore(m, nowMs);
       return Object.assign({}, m, { _score: r.score, _reasons: r.reasons });

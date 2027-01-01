@@ -42,7 +42,7 @@ function matchMvpShareStats(candidate, kind) {
 
 function notificationAvailability(match) {
   const start = Date.parse(match && match.start || '')
-  const upcoming = !!match && match.status === 'upcoming' && Number.isFinite(start)
+  const upcoming = !!match && !match._postponed && match.status === 'upcoming' && Number.isFinite(start)
   return {
     canRequestPre60: upcoming && start > Date.now() + 15 * 60 * 1000,
   }
@@ -454,8 +454,8 @@ Page({
       || (age < (comp.cat === 'tennis' ? 30 * 86400000 : 48 * 3600000)
         && (comp.cat === 'football' || comp.cat === 'tennis' || ['nba', 'kpl', 'worlds', 'demacia', 'lpl', 'lck', 'lec', 'msi'].includes(match.comp))))
     const rows = [
-      { label: '开赛时间', value: `${fmt.dayLabel(match.date)} ${match.time}（北京时间）` },
-      { label: '比赛状态', value: match.status === 'upcoming' ? `未开始 · ${fmt.countdownText(match.start)}` : match.status === 'live' ? '进行中' : (match.statusText || '已结束') },
+      { label: '开赛时间', value: match._postponed ? '待重新安排' : `${fmt.dayLabel(match.date)} ${match.time}（北京时间）` },
+      { label: '比赛状态', value: match._postponed ? '已延期' : match.status === 'upcoming' ? `未开始 · ${fmt.countdownText(match.start)}` : match.status === 'live' ? '进行中' : (match.statusText || '已结束') },
       { label: '所属阶段', value: match._isTennis ? (match._roundNameRaw || '待公布') : (match.stage || comp.full) },
     ]
     if (match._bo) rows.push({ label: '赛制', value: match._bo + ' 淘汰制' })
@@ -511,9 +511,9 @@ Page({
       away: m.away.zhName || m.away.name,
       homeScore: m.home.score,
       awayScore: m.away.score,
-      date: m.date,
+      date: m._postponed ? '' : m.date,
       status: m.status,
-      timeText: m.time,
+      timeText: m._postponed ? '已延期' : m.time,
       accent: comp.accent || '#2E7CF6',
     })
     if (img) this.setData({ shareImage: img })

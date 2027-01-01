@@ -74,7 +74,7 @@ function build(dateStr, kind) {
     const to = isEvening ? W.bjMs(W.nextDay(dateStr), W.MORNING_HOUR) : from + 72 * HOUR;
     const list = W.M.filter((m) => {
       const t = Date.parse(m.start);
-      const ok = isEvening ? m.status !== 'finished' : m.status === 'upcoming';
+      const ok = m.status === 'upcoming' || (isEvening && m.status === 'live');
       return ok && t >= from && t < to;
     });
     // ⚠️ mode 三态，第三种是 'empty'：既没有已结束的比赛、也没有未来赛程可前瞻。
